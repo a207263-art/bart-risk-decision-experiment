@@ -4,6 +4,8 @@ A browser-based Balloon Analogue Risk Task (BART) experiment examining how
 information source identity (Human Advisor vs. AI Decision Support System)
 and historical reliability (high vs. low) affect trust and risk-taking.
 
+![Feature preview](preview.png)
+
 ## Design
 
 - 2 (information source: Human vs. AI) × 2 (historical reliability: High vs. Low)
@@ -20,8 +22,9 @@ and historical reliability (high vs. low) affect trust and risk-taking.
 
 ## How to run
 
-Open `bart_v23.html` in a modern browser. No build step or server required
-(internet access needed for the Tailwind CSS and Google Fonts CDNs).
+Open `bart_v24.html` (current version) in a modern browser. No build step or
+server required (internet access needed for the Tailwind CSS and Google Fonts
+CDNs). `bart_v23.html` is the previous version, kept for reference.
 
 ## Note on development
 

@@ -1,0 +1,2825 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f4f7fc">
+<title>BART</title>
+<style>
+:root{--ink:#112442;--body:#34496a;--dim:#566985;--soft:#f3f7fe;--line:#dce5f1;--blue:#2459d5;--cobalt:#1949bd;--shadow:0 12px 40px -22px #11285633,0 2px 4px #23396b04;--teal:#087963;--red:#b1344c;--pad:clamp(21px,3.3vw,40px);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{min-height:100%;scroll-padding-top:90px}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--ink);background:#f3f6fb;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.covered{overflow:hidden}
+::selection{color:#122246;background:#cbdffd}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;outline-offset:4px;background:none;cursor:pointer;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .16s,color .16s,box-shadow .16s,border-color .16s,transform .12s}
+button:disabled{cursor:default}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #5d91fe;outline-offset:3px}
+svg.ico{flex:none;vertical-align:middle}
+h1,h2,h3,h4,p,ul{margin:0}
+h2,h3,h4{line-height:1.37;text-wrap:pretty}
+h2{font-size:clamp(22px,2.5vw,29px);letter-spacing:-.024em;font-weight:740}
+h3{font-size:18px;letter-spacing:-.01em}
+h4{font-size:15px}
+p{color:var(--dim);line-height:1.72;text-wrap:pretty}
+.wrap{width:min(100% - 48px,960px);margin-left:auto;margin-right:auto}
+#header{position:sticky;top:0;background:#fff;z-index:10;box-shadow:0 1px 0 #102d5b08}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:68px;width:min(100% - 56px,1160px)}
+.wordmark,#tools,.seg,.dlg-title,.row,.foot-status,.tag,.eyebrow,.hint,.good{display:flex;align-items:center}
+.wordmark{gap:8px}
+.wordmark .logo{display:flex;width:32px}
+.wordmark>b{font-size:22px;line-height:1;letter-spacing:-.04em;font-weight:820;font-family:Arial,sans-serif;color:#142c56}
+#nav-title{font-weight:600;color:var(--dim);font-size:13px;border-left:1px solid #d7dfec;line-height:1.3;padding-left:17px;margin-left:10px}
+#tools{gap:12px}
+.iconbtn,.seg button,.btn{border-radius:10px;font-weight:650;line-height:1.4}
+.iconbtn{color:#425572;width:36px;height:36px;flex:none}
+.iconbtn:hover{background:#edf3fc}
+.seg{gap:2px;border-radius:11px;background:#eef2f8;padding:4px}
+.seg button{flex:auto;min-height:28px;min-width:40px;font-size:12px;padding:4px 8px;border-radius:8px;color:var(--dim)}
+.seg button[aria-pressed=true]{color:var(--cobalt);background:white;box-shadow:0 1px 4px #344d811d,0 0 0 1px #32436207}
+.seg button[aria-pressed=false]:not(:disabled):hover{color:var(--cobalt);background:#f6f9ff}
+#btn-open-exp{min-height:36px;padding:7px 13px;font-size:13px}
+#btn-open-exp svg{width:16px;height:16px}
+.meter{height:3px;background:#e5ebf6}
+.meter div{height:100%;background:var(--blue);transition:width .3s ease-out}
+#stage-container{flex:1 0 auto;padding:clamp(22px,4vh,44px) 0;display:flex;flex-direction:column;justify-content:safe center}
+.sheet{background:white;box-shadow:var(--shadow);border-radius:22px;border:1px solid var(--line);padding:var(--pad);width:100%;overflow-wrap:anywhere}
+.heading h2{margin:9px 0}
+.heading p{color:#475b78;max-width:92ch}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.018em;color:var(--cobalt);gap:7px}
+#footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;color:#627592;padding:0 4px 21px;font-variant-numeric:tabular-nums}
+.foot-status{gap:7px}
+.connected,.good,.ready{color:var(--teal)}
+.offline,.danger,#admin-error{color:var(--red)}
+.btn{font-size:14px;border:1px solid transparent;min-height:42px;padding:10px 18px;text-wrap:pretty}
+.primary,.collect{background:var(--blue);color:white;box-shadow:0 2px 5px #244cbd1a,inset 0 1px 0 #ffffff1c}
+.primary:not(:disabled):hover{background:#164ac3;box-shadow:0 5px 15px -4px #2155c54a}
+.primary:disabled,.collect:disabled{background:#e6ecf6;color:#6e7e99;box-shadow:none}
+.minor{border-color:#d4dfea;background:#fff;color:#344a69}
+.minor:hover:not(:disabled),.inline-link:hover{color:var(--blue);background:#f3f7ff;border-color:#a8bfe9}
+.minor:disabled,.quiet:disabled,.export:disabled{opacity:.47}
+.proceed{width:100%;margin-top:25px;min-height:52px;font-size:16px;gap:12px;border-radius:12px}
+.row{gap:10px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:max(27px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#122748;color:white;box-shadow:0 4px 18px #0c22463b;padding:12px 20px;z-index:30;width:max-content;max-width:min(90vw,620px);font-size:14px;border-radius:11px;pointer-events:none}
+.welcome{padding:0;overflow:hidden;--pad:clamp(24px,4vw,48px)}
+.intro{position:relative;isolation:isolate;background:linear-gradient(107deg,#f5f9ff 0,#ebf4ff 65%,#e1edff 100%);padding:clamp(26px,4vh,43px) var(--pad);border-bottom:1px solid #dfebfa;min-height:202px;display:flex;align-items:center}
+.intro>div{width:72%;max-width:637px}
+.intro .eyebrow{font-size:13px;letter-spacing:.02em}
+.intro h2{font-size:clamp(27px,2.6vw,34px);color:#11294e;margin:10px 0 11px;letter-spacing:-.034em;line-height:1.3;text-wrap:balance}
+.intro p{max-width:580px;line-height:1.8;color:#405779}
+.intro>svg{width:37%;position:absolute;right:0;bottom:0;z-index:-1;pointer-events:none}
+.welcome-body{padding:0 var(--pad) 30px}
+.visitbar{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:550;color:#4c6281;border-bottom:1px solid #e4ebf5;padding:14px 0}
+.visitbar bdi{color:#11284d;font-weight:700;margin-left:6px;letter-spacing:.05em}
+.visitbar i{height:14px;border-right:1px solid #d9e4f0}
+.good{gap:5px}
+.right{margin-left:auto}
+.inline-link{font-size:13px;color:var(--cobalt);gap:3px;border-radius:5px}
+.rights{display:grid;gap:16px;list-style:none;padding:23px 0 24px}
+.rights li{display:flex;align-items:flex-start;gap:16px}
+.rights svg{color:#325ecd;background:#eff5ff;box-sizing:content-box;border:1px solid #e7f0ff;padding:9px;border-radius:12px;margin-top:2px}
+.rights strong{font-size:15.5px}
+.rights p{font-size:14px;line-height:1.6;margin-top:2px}
+.consent{display:flex;align-items:flex-start;gap:12px;color:#283e60;font-size:14px;font-weight:570;cursor:pointer;border-radius:12px;background:#f8fafd;border:1px solid #dde6f2;padding:15px 18px;transition:background .15s,border-color .15s}
+.consent input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--blue);cursor:pointer}
+.consent:has(input:checked){background:#f1f6ff;border-color:#6f99ee;color:#1b409b}
+.welcome .proceed{margin-top:17px}
+.field{display:flex;flex-direction:column;gap:9px;color:#223754;font-size:14px;font-weight:650}
+input:not([type=checkbox]),textarea{width:100%;padding:11px 14px;font-size:15px;color:#192e4d;border:1px solid #ccd7e7;background:white;border-radius:10px;min-height:46px;line-height:1.5;font-weight:475;transition:border-color .18s}
+input:not([type=checkbox]):focus,textarea:focus{outline:none;box-shadow:0 0 0 3px #2159d815;border-color:var(--blue)}
+input:disabled{background:#f6f8fc;color:#55657b}
+textarea{resize:vertical}
+::placeholder{color:#8292a9;opacity:1}
+.forms{max-width:865px;margin-left:auto;margin-right:auto}
+.questions{margin-top:22px;border-top:1px solid var(--line)}
+.questions h3,.questions h4{margin:24px 0 6px}
+.questions h3{color:#1d48ad}
+.questions h4{color:var(--body);background:var(--soft);padding:12px;border-radius:9px}
+.questions>p{font-size:14px}
+.question{margin:0;padding:20px 0 22px;border-bottom:1px solid #e8edf5}
+.question:last-child{border-bottom:0;padding-bottom:6px}
+.prompt,.question.field{font-size:15px;font-weight:620;color:#243953;line-height:1.65}
+.question .prompt{margin-bottom:12px}
+.question.invalid .prompt,.question.invalid{color:#b62343}
+.invalid .rate,.invalid .answer,.invalid input{border-color:#e68c9c}
+#age{max-width:240px}
+.options,.ratings{display:grid;gap:9px}
+.options.two{grid-template-columns:1fr 1fr}
+.options.auto{grid-template-columns:1fr 1fr 1fr}
+.answer,.rate,.export{border:1px solid #d7e1ee;border-radius:10px;color:#344768;min-height:45px;background:#fff}
+.answer{padding:11px 14px;font-size:14px;text-align:left;justify-content:flex-start;gap:11px;line-height:1.6}
+.answer i,.radio{border-radius:50%;border:1.5px solid #afbdd1;width:17px;height:17px;flex:none}
+.answer[aria-pressed=true] i{border:5px solid var(--blue)}
+.answer:hover,.rate:hover,.group:not(:disabled):hover,.export:not(:disabled):hover{background:#f4f8ff;border-color:#94b3ed}
+.answer[aria-pressed=true],.rate[aria-pressed=true],.group[aria-pressed=true]{border-color:var(--blue);color:#1645ad;background:#edf4ff;box-shadow:inset 0 0 0 .45px var(--blue)}
+.ratings{grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.rate{font-size:16px;font-weight:600;min-height:43px;font-variant-numeric:tabular-nums}
+.rate[aria-pressed=true]{background:var(--blue);color:white}
+.anchors{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px;color:var(--dim)}
+.anchors :last-child{text-align:right}
+.notice{padding:17px 19px;color:var(--cobalt);background:#f1f6ff;border-radius:12px;margin-top:20px}
+.notice h4,.locked,.receipt h3,#unlocked h3,.rules h3{display:flex;align-items:center;gap:9px}
+.notice p{font-size:14px;margin-top:7px;color:#2a476f}
+.locked{margin:0 0 20px;font-size:14px}
+.scores,.receipt{padding:23px;text-align:center;background:#f4f7fc;border-radius:16px;margin-top:24px}
+.scores>div{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.scores>div>div,.ticket{background:white;border-radius:10px;font-size:14px;padding:13px;color:#3c5572;border:1px solid #e2eaf5}
+.scores b,.ticket strong{font-size:26px;display:block;color:#153b86;font-variant-numeric:tabular-nums}
+.receipt h3,.receipt .row{justify-content:center}
+.receipt p{margin-top:9px;font-size:14px}
+.ticket{display:inline-block;margin:16px auto;padding:12px 24px}
+.ticket strong{letter-spacing:.07em}
+.sent{background:#eaf9f4;color:#086355}
+.pendingbox{background:#fff5de;color:#80440b}
+
+
+dialog{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;background:#fff;border:1px solid #e2e9f4;box-shadow:0 30px 100px -20px #0e20486b;color:var(--ink);border-radius:21px;width:min(790px,100vw - 40px);max-width:none;max-height:92vh;max-height:92dvh;padding:0;overflow:hidden}
+dialog::backdrop{background:#13274b6b;backdrop-filter:blur(5px)}
+#exp-modal-content{display:flex;flex-direction:column;max-height:91vh;max-height:91dvh;--pad:30px}
+.unlock{width:min(510px,100vw - 40px)}
+.panelhead{display:flex;align-items:center;gap:13px;padding:22px var(--pad) 18px}
+.panelhead .lang{margin-left:auto}
+.dlg-title{gap:11px}
+.dlg-title h2{font-size:20px;letter-spacing:-.015em}
+.symbol,.sheetsicon{display:inline-flex;align-items:center;justify-content:center;width:39px;height:39px;background:#edf4ff;color:#2555cc;border-radius:12px;flex:none}
+.unlock .symbol{background:#194ac6;color:white}
+.unlock .dlg-title h2{font-size:18px}
+.unlock .panelhead{padding-bottom:10px}
+.passform{display:grid;gap:19px;padding:0 var(--pad) 28px;overflow-y:auto}
+.passform .field{gap:7px}
+.passform p,.passform .danger{font-size:14px}
+.passform .btn{min-height:46px}
+#exp-pass-input{font-size:20px;letter-spacing:.25em}
+#exp-pass-input::-ms-reveal{display:none}
+.tabs{display:flex;gap:22px;padding:0 var(--pad);border-bottom:1px solid #dde5f1}
+.tabs button{border-radius:0;border-bottom:2.5px solid transparent;margin-bottom:-1px;padding:11px 4px;font-size:14px;color:var(--dim);font-weight:600}
+.tabs button svg{width:17px}
+.tabs button[aria-pressed=true]{border-color:var(--blue);color:var(--cobalt)}
+.tabs button:hover{color:var(--blue)}
+#panel-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.panelbody{padding:24px var(--pad)}
+.setfields{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.visits.seg button{min-height:38px;font-size:14px;line-height:1.3}
+.visits button[aria-pressed=true]{box-shadow:0 0 0 1px #d3def0,0 2px 3px #192f590d}
+#study-id{font-weight:650;letter-spacing:.075em;text-transform:uppercase}
+.choose{margin-top:23px}
+.muted,.note{font-size:13px;margin-top:4px;color:var(--dim)}
+.groups{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.group{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:15px;border-radius:14px;border:1px solid #d5dfed;line-height:1.38;justify-content:flex-start}
+.gcode{font-weight:760;letter-spacing:-.03em;font-size:25px;margin-bottom:5px;font-family:Arial,sans-serif}
+.group .radio{position:absolute;top:17px;right:14px;display:flex;align-items:center;justify-content:center}
+.group[aria-pressed=true] .radio{color:white;background:var(--blue);border-color:var(--blue)}
+.radio svg{stroke-width:3}
+.group strong,.direction,.preview,.preview span,.cloudtop,.testbar,.counter,.dataActions,.export small,.pending>div{display:flex;align-items:center;gap:6px}
+.group strong{font-size:14px}
+.direction{font-size:13px;color:var(--dim);margin-top:auto;padding-top:3px}
+.preview{margin-top:20px;border-radius:12px;gap:18px;background:#f4f7fc;padding:14px 16px;font-size:13px;color:#4c6182;flex-wrap:wrap}
+.preview>b{margin-right:auto;color:#2a4162}
+.preview strong{color:#173355}
+.dot{width:9px;height:9px;border-radius:50%;background:#3375ee;margin-right:2px}
+.dot2{background:#15a673}
+.panelfoot{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:17px var(--pad);border-top:1px solid #e1e8f2;background:#fafbfe}
+.panelfoot button{flex:none}
+#admin-error{font-size:13px;line-height:1.45;margin-right:auto}
+#admin-error:empty{display:none}
+.cloudtop,.counter{gap:11px;margin-bottom:19px;font-size:17px}
+.sheetsicon{color:#008158;background:#e3f8ef}
+.tag{font-size:12px;font-weight:650;color:#49617e;background:#eff3f8;padding:6px 12px;border-radius:8px;margin-left:auto}
+.tag.connected{color:#086852;background:#def6ec}
+.tag.offline{color:#97344f;background:#fdebf2}
+#api-url{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;letter-spacing:-.02em}
+.testbar{gap:14px;margin-top:15px}
+.testbar .btn{flex:none}
+.note{margin:0;color:#067758;font-weight:600}
+.how{margin-top:23px;background:#f5f8fc;border-radius:12px;padding:0 16px;font-size:13px;color:#425a79}
+.how summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:13px 0;font-size:14px;font-weight:650;color:#254777}
+.how summary::-webkit-details-marker{display:none}
+.how summary svg:last-child{margin-left:auto}
+.how[open] summary svg:last-child{transform:rotate(180deg)}
+.how ol{padding-left:21px;margin:0}
+.how li{margin-bottom:9px}
+.how .row{padding:6px 0 14px}
+.how .btn{font-size:13px}
+.how textarea{font:12px/1.5 monospace}
+.counter{font-size:15px;justify-content:space-between}
+.counter strong{color:var(--blue);font-size:24px}
+.exports{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.export{align-items:flex-start;flex-direction:column;padding:17px;font-size:14px;font-weight:620;text-align:left}
+.export>svg{color:var(--blue)}
+.export small{color:#627797;font-weight:600;font-size:12px}
+.pending,.confirm{margin-top:18px;background:#f5f8fe;border-radius:14px;padding:15px 18px;font-size:14px}
+.pending>div,.dataActions{justify-content:space-between;gap:12px}
+.pending>div{padding-top:9px}
+.pending .btn{font-size:13px;padding:7px 11px;min-height:35px}
+.confirm .row,.dataActions{margin-top:18px}
+.confirm p{color:var(--red)}
+.dataActions .quiet{font-size:13px}
+
+
+/* The treatment panels share geometry, type hierarchy and reading times across all four groups. */
+.stim{--pad:clamp(22px,3vw,33px)}
+.stim .heading h2{font-size:clamp(21px,2.1vw,26px);letter-spacing:-.024em}
+.stim .heading p{font-size:14px;color:#4f617d;line-height:1.58}
+.conditions{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:22px 0 17px}
+.human{--source:#165bbd;--source-bg:#edf5ff;--source-edge:#b4d5fc;--source-fg:#123e7e}
+.ai{--source:#5443c4;--source-bg:#f1f0ff;--source-edge:#c9c6fb;--source-fg:#332979}
+.high{--tone:#087460;--tint:#ebf9f3;--edge:#a4dfca;--deep:#065442}
+.low{--tone:#bb344b;--tint:#fff1f3;--edge:#f7bdc8;--deep:#8f1c35}
+.conditions article{border:1px solid;border-top-width:4px;border-radius:16px;overflow:hidden;position:relative;isolation:isolate;padding:18px 22px 20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.conditions .sourceCard{background:var(--source-bg);border-color:var(--source-edge);border-top-color:var(--source);color:var(--source-fg)}
+.conditions .relCard{background:var(--tint);border-color:var(--edge);border-top-color:var(--tone);color:var(--deep)}
+.kicker{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.025em;color:var(--source,var(--tone));margin-bottom:auto}
+.kicker::before{content:"";width:6px;height:6px;border-radius:100%;background:currentColor}
+.srcTitle{display:flex;align-items:center;gap:13px;margin:13px 0;font-size:clamp(20px,2.05vw,26px);line-height:1.24;letter-spacing:-.022em}
+.stamp{width:50px;height:50px;border-radius:15px;display:grid;place-items:center;background:var(--source);color:white;flex:none;box-shadow:0 3px 9px #192f590f,inset 0 1px 0 #ffffff26}
+.sourceCard p{margin-bottom:auto}
+.conditions p{color:inherit;font-size:14px;line-height:1.67;text-wrap:pretty}
+.starBadge{font-size:18px;color:var(--tone);line-height:1.35;display:block;margin:8px 0 6px}
+.stars{letter-spacing:.06em;white-space:nowrap;font-family:Arial,"Noto Sans Symbols 2","Segoe UI Symbol",sans-serif}
+.starBadge .stars{display:block;font-size:26px;letter-spacing:.09em;margin-bottom:5px;line-height:1.1}
+.relCard>b{font-size:14px;margin-bottom:3px}
+:lang(zh) .starBadge{font-size:22px;margin:12px 0 8px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+:lang(zh) .starBadge .stars{font-size:21px;letter-spacing:.04em;background:var(--tone);border-radius:9px;color:white;margin:0;padding:6px 10px 7px;line-height:1.2}
+.strategy{background:#f5f8fc;border:1px solid #dfe8f4;border-radius:14px;padding:18px 22px}
+.strategy>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.strategy b{font-size:14px;line-height:1.5;color:#294267}
+.range{font-size:13px;font-weight:600;color:#214789}
+.strategy .range{background:#e4edff;border-radius:7px;padding:4px 10px}
+.range strong{font-size:1.17em;line-height:1.1;white-space:nowrap}
+.strategy p{font-size:16px;line-height:1.77;color:#223956}
+mark{font-size:1.08em;line-height:1.1;border-radius:3px;white-space:nowrap;font-weight:bold;color:#0b389b;background:linear-gradient(transparent 60%,#cadaff 60%)}
+#wait{padding:16px 5px 3px;font-size:14px;font-weight:600;color:#455f86}
+#wait div{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:10px;font-variant-numeric:tabular-nums}
+#wait i,#timer-fill{display:block;height:5px;border-radius:6px;background:#e4ecfb;overflow:hidden}
+#timer-fill{width:0;background:var(--blue);transition:width .1s linear}
+#unlocked{animation:appear .22s ease-out both}
+#unlocked h3{margin-top:24px;padding-top:22px;border-top:1px solid var(--line);font-size:17px}
+#unlocked h3 svg{color:var(--blue)}
+#unlocked .question{padding:14px 0;border:none}
+#unlocked .question+.question{padding-top:3px}
+#unlocked .proceed{margin-top:5px}
+.booster #unlocked .proceed{margin-top:20px}
+.attention{animation:focusRing .7s ease-out;border-radius:18px}
+@keyframes focusRing{0%{outline:4px solid #3264db;outline-offset:5px}100%{outline:4px solid transparent;outline-offset:10px}}
+@keyframes appear{0%{opacity:.3;transform:translateY(3px)}100%{opacity:1;transform:translateY(0)}}
+.ribbon{margin-top:20px;display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.ribbon>strong,.ribbon>b{padding:8px 13px;line-height:1.4;font-size:14px;font-weight:680;display:flex;align-items:center;gap:8px;border-radius:10px}
+.ribbon>strong{background:var(--source-bg);color:var(--source-fg);border:1px solid var(--source-edge)}
+.ribbon>strong svg{color:var(--source)}
+.ribbon>b{background:var(--tone);color:white}
+.ribbon .stars{letter-spacing:.025em}
+.ribbon .range{margin-left:auto;align-self:center;text-align:right}
+.practice-done{text-align:center;max-width:665px;margin-left:auto;margin-right:auto;padding:clamp(25px,6vw,65px)}
+.practice-done p{margin-top:15px}
+.doneicon,.result>div{display:grid;place-items:center;background:#dff8ef;color:var(--teal);width:70px;height:70px;border-radius:50%;margin:0 auto 22px}
+.game{--pad:clamp(18px,2.4vw,27px);--arena:clamp(244px,37vh,360px)}
+.game .ribbon{margin:0;justify-content:flex-start}
+.rules{padding:14px 19px;border:1px solid #f3dfb2;background:#fff9ed;border-radius:13px;font-size:13px;color:#614324}
+.rules h3{font-size:14px;margin-bottom:6px;color:#78480b}
+.rules ul{padding-left:19px;line-height:1.6}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #dfe7f3;border-radius:13px;margin:17px 0 14px;padding:12px 0;gap:0}
+.stats div{text-align:center;padding:0 6px;display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.stats div+div{border-left:1px solid #dde6f2}
+.stats span{font-size:13px;color:var(--dim);font-weight:550}
+.stats b{font-size:24px;line-height:1.3;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#bart-stat-safe{color:var(--teal)}
+#bart-stat-temp{color:var(--cobalt)}
+.arena{display:flex;align-items:flex-end;justify-content:center;height:var(--arena);border:1px solid #e1e8f4;border-radius:17px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 35%,#fff 5%,#f1f6fc 76%);isolation:isolate}
+.arena:before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(#c7d6e5 1px,transparent 1.3px);background-size:18px 18px;mask-image:linear-gradient(to right,#0005,transparent 40%,transparent 60%,#0005)}
+#bart-balloon-svg{height:47%;margin-bottom:calc(var(--arena) * .048);transform-origin:center bottom;transition:transform .14s cubic-bezier(.22,1,.36,1);will-change:transform}
+.result{text-align:center;align-self:center;padding:18px;animation:appear .19s ease-out;max-width:580px}
+.result>div{margin:0 auto 13px;width:64px;height:64px;border:1px solid #c2f0e0}
+.result h2{font-size:23px;color:#07624e}
+.result p{color:#415775;margin-top:7px}
+.popped h2{color:#ab223e}
+.popped>div{color:var(--red);background:#ffe4ea;border-color:#f4d4dc}
+.controls{margin-top:17px;user-select:none}
+.actionrow{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.controls .btn{min-height:54px;margin:0;font-size:17px;border-radius:12px;font-variant-numeric:tabular-nums}
+.collect{background:#088165}
+.collect:not(:disabled):hover{background:#047154}
+.hint{gap:8px;justify-content:center;margin-top:12px;font-size:12px;text-align:center}
+
+
+@media(max-height:800px) and (min-width:761px){
+.nav{min-height:57px}#stage-container{padding:18px 0}.game{--pad:18px;--arena:clamp(208px,34.5vh,270px)}.stats{padding:8px 0;margin:11px 0}.controls{margin-top:11px}.controls .btn{min-height:49px}.hint{margin-top:7px}.intro{padding-top:24px;padding-bottom:24px;min-height:176px}.intro>svg{max-width:32%}.welcome-body{padding-bottom:23px}.rights{gap:12px;padding:17px 0}.visitbar{padding:11px 0}.stim{--pad:23px}.conditions{margin:15px 0;gap:14px}.conditions article{padding:14px 18px}.strategy{padding:13px 18px}#footer{padding-bottom:12px}}
+@media(max-width:860px){
+.nav{width:calc(100% - 34px)}#nav-title{font-size:12px;padding-left:12px;margin-left:4px}.group{padding:12px}.group strong{font-size:13px}.ribbon .range{margin-left:0}.intro>div{width:74%}.conditions article{padding:16px}.options.auto{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){
+.wrap{width:calc(100% - 30px)}#nav-title,.hint{display:none}.nav{min-height:60px}#stage-container{padding:18px 0}.sheet{border-radius:17px}.intro{padding:25px var(--pad);min-height:156px}.intro>div{width:78%}.intro>svg{width:34%}.intro h2{font-size:24px}.intro p{font-size:14px}.conditions{gap:10px}.conditions article{justify-content:flex-start}.conditions .kicker,.sourceCard p{margin-bottom:0}.srcTitle{font-size:18px}.stamp{width:37px;height:37px;border-radius:11px}.stamp svg{width:22px}.starBadge{font-size:17px}:lang(zh) .starBadge{font-size:19px}.strategy p,.conditions p{font-size:14px}.strategy{padding:16px}.groups{grid-template-columns:1fr 1fr}.group{gap:4px}.gcode{font-size:20px;margin-bottom:0}.group .radio{top:12px}.preview{gap:11px}.panelhead{padding-top:17px;padding-bottom:14px}#exp-modal-content{--pad:20px}.game{--arena:clamp(228px,33vh,285px)}.ribbon>strong,.ribbon>b{font-size:13px}.stats b{font-size:21px}.controls .btn{font-size:15px;padding:12px}}
+@media(max-width:580px){
+ .wrap{width:calc(100% - 24px)}#tools{gap:6px}.nav{gap:5px;min-height:56px}.wordmark{gap:4px}.wordmark .logo{width:26px}.wordmark b{font-size:18px}#btn-open-exp{width:34px;min-height:34px;padding:0}#btn-open-exp span{display:none}.seg button{min-width:32px;font-size:12px;padding:4px 6px;line-height:1.1}#btn-sound-toggle{width:31px}
+ .sheet{--pad:18px}.welcome{--pad:20px}#stage-container{padding:13px 0}.intro{padding:23px var(--pad) 19px}.intro>div{width:100%}.intro h2{width:75%;font-size:22px;margin:8px 0 11px}.intro p{font-size:13px;line-height:1.68}.intro>svg{top:0;bottom:auto;right:-2%;width:39%;mask-image:linear-gradient(#000 77%,transparent)}.eyebrow,.intro .eyebrow{font-size:12px}.visitbar{font-size:12px;gap:7px;padding:12px 0}.rights{gap:14px;padding-top:16px;padding-bottom:16px}.rights li{gap:11px}.rights svg{padding:6px;width:17px;height:17px;border-radius:9px}.rights strong{font-size:14px}.rights p,.consent{font-size:13px;line-height:1.55}.welcome-body{padding-bottom:18px}.consent{padding:12px;font-size:13px;gap:10px}.proceed{font-size:15px}#footer{font-size:11px;padding-bottom:14px}
+ dialog,.unlock{width:calc(100% - 20px);max-height:94dvh;border-radius:15px}#exp-modal-content{--pad:16px;max-height:93dvh}.panelhead{gap:4px}.panelhead .iconbtn{width:30px}.dlg-title{gap:6px}.dlg-title h2,.unlock .dlg-title h2{font-size:16px}.symbol{display:none}.tabs{gap:6px;justify-content:space-between}.tabs button{font-size:13px;padding:10px 1px;gap:5px;line-height:1.35}.tabs button svg{display:none}.panelbody{padding-top:17px;padding-bottom:17px}.setfields{grid-template-columns:1fr 1.35fr;gap:10px}.field{font-size:13px}.choose{margin-top:17px}.visits.seg button{font-size:12px;min-width:0;padding:4px} .groups{gap:9px}.group{border-radius:10px;padding:11px}.group .radio{right:11px}.direction{font-size:12px}.preview{margin-top:12px;padding:11px;font-size:12px;justify-content:center;gap:7px}.preview>b{display:none}.panelfoot{flex-wrap:wrap;padding-block:13px;gap:8px}.panelfoot button{padding:9px 12px;font-size:13px}#admin-error{width:100%}.exports{grid-template-columns:1fr}.export{flex-direction:row;align-items:center}.export small{margin-left:auto}.dataActions{flex-wrap:wrap}.how,.muted,.note{font-size:12px}.how .btn{font-size:13px}
+ .conditions{grid-template-columns:1fr;margin:14px 0 10px}.conditions article{border-top-width:1px;border-left-width:4px;padding:13px 15px;border-radius:12px}.srcTitle{gap:9px;margin:7px 0 6px;font-size:19px}.starBadge .stars{font-size:20px;letter-spacing:.02em}:lang(zh) .starBadge,.starBadge{font-size:17px;margin:6px 0;gap:8px}:lang(zh) .starBadge .stars{font-size:16px;padding:5px 7px;border-radius:6px}.conditions p,.stim .heading p{font-size:13px;line-height:1.6}.kicker{font-size:12px;letter-spacing:0}.relCard>b{font-size:13px}.strategy{padding:13px}.strategy p{line-height:1.62}.ribbon{gap:6px}.ribbon>strong,.ribbon>b{gap:6px;padding:7px 9px;font-size:12px;border-radius:7px}.ribbon .range{font-size:12px;margin:0 3px;text-align:left}.game{--pad:13px;--arena:clamp(166px,31vh,300px)}.rules{font-size:12px;padding:10px 12px;line-height:1.5}.rules ul{line-height:1.52;padding-left:15px}.rules h3{font-size:13px}.stats{padding:9px 0;margin:11px 0}.stats span{font-size:11px;line-height:1.4}.stats b{font-size:18px;line-height:1.35}.stats div{padding:0 3px}.arena{border-radius:12px}.actionrow{gap:8px}.controls{margin-top:12px}.controls .btn{font-size:14px;min-height:50px;padding:12px 6px;gap:5px}.controls .btn svg{width:16px}.result h2{font-size:18px}.result p{font-size:13px;line-height:1.5}.result>div{height:45px;width:45px;margin-bottom:6px}.result>div svg{width:24px;height:24px}
+ .options.auto,.options.two{grid-template-columns:1fr}.ratings{gap:4px}.rate{font-size:14px;border-radius:7px;min-height:41px}.anchors{font-size:11px}.answer{padding:11px;font-size:13px}.heading p,.prompt,.question.field,.questions>p,.receipt p{font-size:14px}h3,#unlocked h3{font-size:16px}.question{padding:15px 0}.question .prompt{margin-bottom:10px}.scores,.receipt{padding:15px 10px}.scores>div{gap:6px}.scores>div>div{font-size:12px;padding:9px 4px}.scores b{font-size:21px}.ticket{font-size:13px}.ticket strong{font-size:22px}}
+@media(max-width:370px){.wordmark b{font-size:16px}.wordmark .logo{width:21px}.wrap{width:calc(100% - 16px)}#exp-modal-content{--pad:13px}.sheet{--pad:14px}.visits.seg button,.group strong{font-size:12px}.group strong svg,.preview>svg{display:none}.tabs button{font-size:12px}.game{--pad:10px}.actionrow .btn svg{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
+/* Layout fallback for older testing stations without flex-gap support. */
+.no-flex-gap .eyebrow svg,.no-flex-gap .foot-status svg,.no-flex-gap .note svg,.no-flex-gap .kicker:before,.no-flex-gap .hint svg,.no-flex-gap .visitbar>svg,.no-flex-gap .ribbon svg,.no-flex-gap .btn>svg:first-child,.no-flex-gap .panelhead .symbol,.no-flex-gap .group strong svg,.no-flex-gap .tabs svg,.no-flex-gap .prompt svg,.no-flex-gap .radio+svg,.no-flex-gap .answer i,.no-flex-gap .stars,.no-flex-gap .consent input,.no-flex-gap h3>svg,.no-flex-gap #wait svg,.no-flex-gap .sheetsicon,.no-flex-gap .how summary svg,.no-flex-gap .locked svg{margin-right:7px}
+.no-flex-gap .wordmark .logo,.no-flex-gap .srcTitle .stamp,.no-flex-gap .rights svg,.no-flex-gap #tools .lang,.no-flex-gap .ribbon>strong{margin-right:10px}
+.no-flex-gap .row button+button,.no-flex-gap .panelfoot button+button,.no-flex-gap .btn>svg:last-child,.no-flex-gap .preview span,.no-flex-gap .preview svg,.no-flex-gap .visitbar i,.no-flex-gap .visitbar i+span{margin-left:8px}
+.no-flex-gap .visitbar span.right{margin-left:auto}
+.no-flex-gap .group strong{margin-block:5px}
+.no-flex-gap .field input,.no-flex-gap .field textarea,.no-flex-gap .field .visits{margin-top:8px}
+.no-flex-gap .tabs button+button{margin-left:15px}
+.no-flex-gap .direction svg,.no-flex-gap .preview strong,.no-flex-gap .dot{margin-inline:4px}
+.no-flex-gap .ribbon{row-gap:0}
+.no-flex-gap .ribbon>*{margin-bottom:4px}
+.no-flex-gap .dir{flex-wrap:wrap}
+.no-flex-gap .ribbon .stars{margin-right:5px}
+.no-flex-gap :lang(zh) .starBadge .stars{margin-right:9px}
+.no-flex-gap #tools .lang{margin-left:6px}
+.no-flex-gap #panel-scroll{flex:1 1 auto}
+.no-flex-gap .panelfoot,.no-flex-gap .panelhead,.no-flex-gap .tabs{flex-shrink:0}
+@media(max-width:580px){.no-flex-gap .tabs button+button{margin-left:2px}.no-flex-gap .preview span{margin-left:3px}.no-flex-gap .btn>svg{max-width:16px}}
+</style>
+</head>
+<body>
+<header id="header"><div class="nav wrap">
+  <div class="wordmark"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="40" viewBox="0 0 34 40" fill="none" aria-hidden="true">
+<path d="M17 26c-11-4-9 10-15 11M17 26c-8-1-7 9-1 6 5-2 5-4 4-8" stroke="#214fc2" stroke-width="1.9" stroke-linecap="round"/>
+<g transform="rotate(22 20 14)"><path d="M8 13C8-2 31-4 31 13c0 7-6.9 14-11.5 14S8 20 8 13Z" fill="#2456d7"/><path d="m19.5 25-2.4 4h4.7z" fill="#193fba"/><path d="M13 12c0-2.5 1.5-5 4.5-6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g></svg>
+</span><b>BART</b><span id="nav-title"></span></div>
+  <div id="tools"></div>
+</div><div class="meter"><div id="stage-progress-bar"></div></div></header>
+<main class="wrap" id="stage-container"></main>
+<footer id="footer" class="wrap"></footer>
+<dialog id="exp-modal" aria-labelledby="dlg-title"><div id="exp-modal-content"></div></dialog>
+<div role="status" aria-live="polite" id="toast" hidden></div>
+<template id="welcome-art"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 250" fill="none">
+<defs>
+ <radialGradient id="skin" cx=".33" cy=".21" r=".84"><stop stop-color="#b1dfff"/><stop offset=".22" stop-color="#70b6ff"/><stop offset=".49" stop-color="#367cf5"/><stop offset=".77" stop-color="#1e50cf"/><stop offset=".93" stop-color="#335de0"/><stop offset="1" stop-color="#72a4ff"/></radialGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2=".45" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+ <linearGradient id="dawn" x1="0" y1=".5" x2="1" y2="0"><stop stop-color="#eff7ff"/><stop offset="1" stop-color="#b9d7ff"/></linearGradient>
+ <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#679bf4" opacity=".39"/></pattern>
+ <path id="glint" d="M0-9Q1.1-1.2 8 0 1.1 1.1 0 9-1.2 1.2-8 0-1.2-1.2 0-9Z"/>
+</defs>
+<path fill="url(#dawn)" opacity=".7" d="M103 250C85 149 127 55 232 39c79-12 117-3 158-52v264Z"/>
+<path d="M285-1h106v241H232C315 214 192 126 285-1Z" fill="url(#dots)"/>
+<g stroke="#fff" stroke-width="1.3" opacity=".9"><ellipse rx="184" ry="63" cx="242" cy="133" transform="rotate(-35 242 133)"/><ellipse rx="165" ry="81" cx="256" cy="120" transform="rotate(-25 256 120)"/></g>
+<g fill="white" opacity=".75"><path d="M38 158q0-10 18-10c1-21 39-26 42-4q24-5 27 14Z"/><path d="M272 99q2-11 20-11c1-23 45-28 50 0q20-3 22 11Z"/><path d="M248 225c0-17 26-23 41-19 3-37 52-48 67-10q36-12 50 29Z"/></g>
+<path d="M193 161C160 177 211 211 177 214c-24 2-13-29 6-7s-3 28-34 59" stroke="#3c75d9" stroke-width="1.9" stroke-linecap="round"/>
+<g transform="rotate(16 210 97)">
+<path d="M210 161l-7 10q7 4 14 0Z" fill="#2b5bda"/>
+<path d="M210 162c-23 0-60-40-60-82 0-78 120-80 120 0 0 42-36 82-60 82Z" fill="url(#skin)"/>
+<path d="M159 79C158 54 173 33 199 32c-19 6-28 23-30 43-1 10-9 12-10 4Z" fill="url(#shine)" opacity=".94"/>
+<path d="M175 58q-6 9-6 18" stroke="white" stroke-width="3.6" stroke-linecap="round" opacity=".7"/>
+<path d="M263 80q-3 48-41 73" stroke="#8ebaff" stroke-width="2.6" opacity=".45" stroke-linecap="round"/>
+<path d="M206 162h8" stroke="#1f49b1" stroke-width="3" stroke-linecap="round"/>
+</g>
+<g fill="#3971dc"><use href="#glint" transform="translate(116 81) scale(1.4)"/><use href="#glint" transform="translate(307 156) scale(1.1)"/><circle cx="330" cy="38" r="3"/><circle cx="125" cy="190" r="3"/></g>
+<g fill="#fff"><use href="#glint" transform="translate(290 40) scale(1.4)"/><use href="#glint" transform="translate(138 123)"/><circle cx="155" cy="48" r="3"/></g></svg>
+</template>
+<script type="text/plain" id="gs-code">/**
+ * BART v24 · Google Apps Script, V8
+ * Paste in a script bound to the destination Google Sheet. Run setup() once from the editor.
+ * Deploy as a web app executing as the owner and copy the /exec URL to the experimenter panel.
+ * GET only reports readiness. No read/list endpoint is exposed.
+ */
+const VERSION = 'bart24';
+const VISIT_HEADERS = ["participant_id", "session_number", "receipt_code", "submitted_at", "language", "group_code", "source_factor", "order_factor", "t1_reliability", "t2_reliability", "total_duration_sec", "age", "gender", "education_role", "ai_use_frequency", "prior_bart_experience", "rps_1_r", "rps_2_r", "rps_3_r", "rps_4", "rps_5_r", "rps_6", "rps_7", "rps_mean", "base_trust_human_1", "base_trust_human_2", "base_trust_human_3", "base_trust_human_mean", "base_trust_ai_1", "base_trust_ai_2", "base_trust_ai_3", "base_trust_ai_mean", "base_trust_ai_minus_human", "ai_att_1", "ai_att_2", "ai_att_3_r", "ai_att_4_r", "ai_att_mean", "loss_sens_1", "loss_sens_2", "loss_sens_3", "loss_sens_mean", "t1_stim_view_ms", "t1_trust_1", "t1_trust_2", "t1_trust_3", "t1_trust_4", "t1_trust_5", "t1_trust_mean", "t1_aap", "t1_aap_b1_1to10", "t1_aap_b2_11to20", "t1_explosions", "t1_unexploded", "t1_points", "t2_stim_view_ms", "t2_trust_1", "t2_trust_2", "t2_trust_3", "t2_trust_4", "t2_trust_5", "t2_trust_mean", "t2_aap", "t2_aap_b1_1to10", "t2_aap_b2_11to20", "t2_explosions", "t2_unexploded", "t2_points", "high_rel_trust", "low_rel_trust", "trust_diff_high_minus_low", "high_rel_aap", "low_rel_aap", "aap_diff_high_minus_low", "high_rel_points", "low_rel_points", "high_rel_explosions", "low_rel_explosions", "high_rel_reliance", "high_rel_risk", "high_rel_confidence", "high_rel_satisfaction", "low_rel_reliance", "low_rel_risk", "low_rel_confidence", "low_rel_satisfaction", "t1_mc_q1", "t1_mc_q2", "t1_mc_q3", "t1_mc_source_ok", "t1_mc_rel_ok", "t1_mc_dir_ok", "t2_mc_q1", "t2_mc_q2", "t2_mc_q3", "t2_mc_source_ok", "t2_mc_rel_ok", "t2_mc_dir_ok", "both_mc_passed", "combined_points", "final_pref_raw", "final_pref_rel", "final_reason", "final_guess", "arrived_at", "t1_points_pct", "t2_points_pct", "t1_aap_pct", "t2_aap_pct", "raw_json"];
+const TRIAL_HEADERS = [
+      "participant_id", "session_number", "language", "group_code", "source_factor", "order_factor",
+      "phase", "advisor_label", "reliability", "template_key",
+      "trial_number", "overall_formal_trial", "pumps", "explosion_point",
+      "exploded", "collected", "points_earned", "duration_ms", "receipt_code"
+    ];
+const BOOK_KEY = 'BART24_BOOK';
+function setup() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!sheet) throw new Error('Open this script from the destination spreadsheet.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    [['Visits',VISIT_HEADERS,'#193568'],['Trials',TRIAL_HEADERS,'#235ace'],['Practice',TRIAL_HEADERS,'#157760']].forEach(function(def) {
+      const name=def[0],headers=def[1],tab=sheet.getSheetByName(name)||sheet.insertSheet(name);
+      if (tab.getLastRow()===0) {
+        if (tab.getMaxColumns()<headers.length) tab.insertColumnsAfter(tab.getMaxColumns(),headers.length-tab.getMaxColumns());
+        tab.getRange(1,1,1,headers.length).setValues([headers]).setBackground(def[2]).setFontColor('#ffffff').setFontWeight('bold');
+        tab.setFrozenRows(1);
+        tab.setFrozenColumns(2);
+        tab.setTabColor(def[2]);
+        tab.setColumnWidths(1,headers.length,155);
+        tab.setRowHeight(1,32);
+      }
+      verifyTab_(tab,headers);
+    });
+    SpreadsheetApp.flush();
+    PropertiesService.getScriptProperties().setProperty(BOOK_KEY,sheet.getId());
+  } finally { lock.releaseLock(); }
+}
+function verifyTab_(sheet,headers) {
+  if (!sheet || sheet.getLastColumn()!==headers.length ||
+      JSON.stringify(sheet.getRange(1,1,1,headers.length).getValues()[0])!==JSON.stringify(headers))
+    throw new Error('Unexpected headers. Check Visits, Trials and Practice or use an empty spreadsheet.');
+}
+function tabs_(){
+  const id=PropertiesService.getScriptProperties().getProperty(BOOK_KEY);
+  if (!id) throw new Error('Run setup in the bound script editor.');
+  const file=SpreadsheetApp.openById(id);
+  const tabs=['Visits','Trials','Practice'].map(function(name){return file.getSheetByName(name);});
+  tabs.forEach(function(t,i){verifyTab_(t,i===0?VISIT_HEADERS:TRIAL_HEADERS);});
+  return tabs;
+}
+function response_(ok,extra) {
+  const data=Object.assign({version:VERSION,status:ok?'ok':'error'},extra);
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() {
+  try {tabs_();return response_(true,{})} catch(err){return response_(false,{code:'setup'})}
+}
+function validRow_(row,headers) {
+  return Array.isArray(row)&&row.length===headers.length&&row.every(function(v,i) {
+    return (typeof v==='string'&&v.length<=(headers[i]==='raw_json'?48000:2500))||
+           (typeof v==='number'&&Number.isFinite(v));
+  });
+}
+function valid_(body){
+  if (!body||body.version!==VERSION||body.action!=='submit'||!/^RC-[A-Z0-9]{6,24}$/.test(body.receipt))return false;
+  if(JSON.stringify(body.summaryHeaders)!==JSON.stringify(VISIT_HEADERS)||JSON.stringify(body.trialHeaders)!==JSON.stringify(TRIAL_HEADERS))return false;
+  const v=body.summaryRow;
+  if (!validRow_(v,VISIT_HEADERS)||typeof v[0]!=='string'||!/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(v[0])||!['1','2'].includes(v[1])||v[2]!==body.receipt||!['zh','ms','en'].includes(v[4])||!['1','1a','2','2a'].includes(v[5]))return false;
+  if (!Array.isArray(body.trialRows)||body.trialRows.length!==40||!Array.isArray(body.practiceRows)||body.practiceRows.length!==3)return false;
+  const src=v[5][0]==='1'?'human':'ai',high=v[5].length===1;
+  if(v[6]!==src||v[7]!== (high?'high_first':'low_first')||v[8]!== (high?'high':'low')||v[9]!== (high?'low':'high'))return false;
+  const banks={practice:0,t1:0,t2:0};
+  const ok=body.trialRows.concat(body.practiceRows).every(function(row,i) {
+    const stage=i>=40?'practice':i<20?'t1':'t2', pr=stage==='practice';
+    const l=pr?'P':stage==='t1'?'A':'B';
+    if(!validRow_(row,TRIAL_HEADERS)||row[0]!==v[0]||row[1]!==v[1]||row[2]!==v[4]||row[3]!==v[5]||
+       row[4]!== (pr?'practice':src)||row[5]!== (pr?'':v[7])||row[6]!==stage||row[7]!==l||row[8]!== (pr?'practice':v[i<20?8:9])||row[9]!==l||
+       row[10]!==i%20+1||row[11]!== (pr?0:i+1)||row[18]!==body.receipt)return false;
+    const n=row[12],limit=row[13];
+    if(!Number.isInteger(n)||!Number.isInteger(limit)||n<1||n>limit||limit>(stage==='t2'?80:128)||!Number.isInteger(row[17])||row[17]<0)return false;
+    const pop=n===limit,cost=pop?-Math.min(banks[stage],25):n*(stage==='t2'?8:5);
+    if(row[14]!==Number(pop)||row[15]!==Number(!pop)||row[16]!==cost)return false;
+    banks[stage]+=cost;return true;
+  });
+  return ok&&['t1','t2'].every(function(k){return v[VISIT_HEADERS.indexOf(k+'_points')]===banks[k];});
+}
+function safeCell_(val){
+  if(typeof val!=='string')return val;
+  return /^[\s\u0000-\u001F]*[=+\-@']/.test(val)?"'"+val:val;
+}
+function writeRows_(sheet,rows){
+  const start=sheet.getLastRow()+1,last=start+rows.length-1,width=rows[0].length;
+  if(last>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),Math.max(250,last-sheet.getMaxRows()));
+  const block=sheet.getRange(start,1,rows.length,width);
+  block.setNumberFormats(rows.map(function(row){return row.map(function(v){return typeof v==='string'?'@':'General';});}));
+  block.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+  block.setValues(rows.map(function(row){return row.map(safeCell_);}));
+}
+// Each rectangular range is written at once. On retry, completed ranges for this receipt are reused.
+function writeDetail_(sheet,rows,receipt) {
+  const n=sheet.getLastRow()-1;
+  if(n>0){
+    const found=sheet.getRange(2,TRIAL_HEADERS.length,n,1).createTextFinder(receipt).matchEntireCell(true).matchCase(true).findAll();
+    if(found.length){
+      if(found.length!==rows.length)throw new Error('Incomplete receipt');
+      const first=sheet.getRange(found[0].getRow(),1,1,2).getDisplayValues()[0];
+      if(first[0]!==rows[0][0]||first[1]!==rows[0][1])throw new Error('Receipt mismatch');
+      return;
+    }
+  }
+  writeRows_(sheet,rows);
+}
+function doPost(e) {
+  let body;
+  try{
+    if(!e||!e.postData||e.postData.contents.length>120000)throw new Error('size');
+    body=JSON.parse(e.postData.contents);
+    if(!valid_(body))throw new Error('shape');
+  }catch(err){return response_(false,{code:'payload'})}
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(20000))return response_(false,{code:'busy'});
+  try{
+    const sheets=tabs_(),visits=sheets[0],v=body.summaryRow,receipt=body.receipt;
+    const n=visits.getLastRow()-1;
+    const rows=n>0?visits.getRange(2,1,n,3).getDisplayValues():[];
+    const exists=rows.find(function(row){return row[0]===v[0]&&row[1]===v[1];});
+    if((exists&&exists[2]!==receipt)||rows.some(function(r){return r[2]===receipt&&(r[0]!==v[0]||r[1]!==v[1]);}))return response_(false,{code:'conflict'});
+    if(!exists){
+      writeDetail_(sheets[1],body.trialRows,receipt);
+      writeDetail_(sheets[2],body.practiceRows,receipt);
+      SpreadsheetApp.flush();
+      writeRows_(visits,[v]);
+      SpreadsheetApp.flush();
+    }
+    return response_(true,{receipt:receipt,trials:40,practice:3});
+  }catch(err){return response_(false,{code:'write'})}
+  finally{lock.releaseLock()}
+}
+
+</script>
+<script>"use strict";
+(() => {
+// BART v24 · manual grouping and original v23 stimulus dictionary
+    const GROUP_CONFIGS = {
+      "1":  { code: "1",  source: "human", order: "high_first", t1Rel: "high", t2Rel: "low"  },
+      "1a": { code: "1a", source: "human", order: "low_first",  t1Rel: "low",  t2Rel: "high" },
+      "2":  { code: "2",  source: "ai",    order: "high_first", t1Rel: "high", t2Rel: "low"  },
+      "2a": { code: "2a", source: "ai",    order: "low_first",  t1Rel: "low",  t2Rel: "high" }
+    };
+    const ALL_GROUPS = ["1", "1a", "2", "2a"];
+
+    const TOTAL_STAGES = 11;
+    const PRACTICE_TOTAL = 3;
+    const TREATMENT_TRIALS = 20; // 20 trials per treatment -> 40 formal trials total
+    const EXPLOSION_PENALTY = 25;
+    const PHASE_MECHANICS = {
+      t1: { color: "blue", maxPumps: 128, pointsPerPump: 5, targetMin: 45, targetMax: 55 },
+      t2: { color: "green", maxPumps: 80, pointsPerPump: 8, targetMin: 28, targetMax: 34 }
+    };
+    function getPhaseMechanics(phase) {
+      return PHASE_MECHANICS[phase] || { color: "blue", maxPumps: 128, pointsPerPump: 5, targetMin: 0, targetMax: 0 };
+    }
+    function getRecommendationRange(phase) {
+      const mechanics = getPhaseMechanics(phase);
+      return `${mechanics.targetMin}–${mechanics.targetMax}`;
+    }
+    function adaptRecommendationText(text, phase) {
+      if (typeof text !== "string") return text;
+      return text.replace(/45[–-]55/g, getRecommendationRange(phase));
+    }
+    const STIMULUS_LOCK_SEC = 8;
+    const BOOSTER_LOCK_SEC = 3;
+    const PUMP_DEBOUNCE_MS = 120;
+
+    // 10 exact strata partitioning [1, 128]
+    const STRATA_10 = [
+      [1, 13], [14, 26], [27, 39], [40, 52], [53, 64],
+      [65, 77], [78, 90], [91, 103], [104, 116], [117, 128]
+    ];
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateStratifiedBlock10() {
+      return shuffleArray(STRATA_10.map(([lo, hi]) => randInt(lo, hi)));
+    }
+
+    function generateTreatmentExplosionSeq20(maxPumps = 128) {
+      const strata = maxPumps === 80
+        ? [[1,8],[9,16],[17,24],[25,32],[33,40],[41,48],[49,56],[57,64],[65,72],[73,80]]
+        : STRATA_10;
+      const block = () => shuffleArray(strata.map(([lo, hi]) => randInt(lo, hi)));
+      return [...block(), ...block()];
+    }
+
+    // Practice trials: protected against extreme early pops (all thresholds >= 22)
+    function generatePracticeExplosionSeq3() {
+      return shuffleArray([randInt(22, 42), randInt(52, 78), randInt(85, 115)]);
+    }
+
+    function generateId(prefix) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `${prefix}${stamp}${rand}`;
+    }
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+
+    const I18N = {
+      zh: {
+        appTitle: "风险决策行为实验 (BART)",
+        stageProgress: (s, tot) => `阶段 ${s} / ${tot}`,
+        expBtnLabel: "主试面板",
+        cloudChecking: "正在检测云端数据连接...",
+        cloudOnline: "云端同步就绪（离线本地双重备份）",
+        cloudOffline: "当前为离线模式（数据自动保存在本地并支持导出）",
+
+        // Stage 1
+        s1Badge: "学术研究知情同意书",
+        s1Title: "不确定情境下的风险决策行为研究",
+        s1Intro: "感谢您参与本项心理学行为决策实验。整个实验分为基础问卷、3 轮练习以及两个阶段的正式气球决策任务（共 40 轮正式气球），全程预计耗时约 15–20 分钟。",
+        s1Points: [
+          "自愿参与与退出权：您的参与完全自愿，可随时退出且不会受到任何不利影响。",
+          "匿名与数据保密：系统仅使用随机匿名编号记录作答数据，不收集姓名或个人敏感信息，数据仅用于学术统计分析。",
+          "任务性质说明：本任务中的气球积分仅用于衡量决策行为，不涉及真实个人财务损失。"
+        ],
+        s1ConsentLabel: "我已年满 18 周岁，已阅读并理解上述说明，自愿同意参与本次实验。",
+        s1StartBtn: "同意并开始实验 →",
+        s1StartingBtn: "正在初始化实验...",
+        s1NeedConsent: "请先勾选上方的知情同意确认框。",
+
+        // Stage 2
+        s2Title: "第一部分：个人背景与基础决策习惯",
+        s2Desc: "在进入气球任务之前，请根据您的真实情况完成以下基础信息与习惯问卷（所有题目均无对错之分）。",
+        ageLabel: "1. 您的年龄（周岁，需满 18 岁）：",
+        agePlaceholder: "例如：22",
+        genderLabel: "2. 您的性别：",
+        genderOpts: [
+          { val: "male", label: "男" },
+          { val: "female", label: "女" },
+          { val: "other", label: "其他 / 不愿透露" }
+        ],
+        eduLabel: "3. 您当前的身份背景：",
+        eduOpts: [
+          { val: "undergrad", label: "在校本科生" },
+          { val: "postgrad", label: "硕博研究生" },
+          { val: "working", label: "在职成年人" },
+          { val: "other", label: "其他" }
+        ],
+        aiFreqLabel: "4. 您日常使用 AI 工具（如 ChatGPT、Gemini、DeepSeek 等）的频率：",
+        aiFreqOpts: [
+          { val: "1_never", label: "几乎从不使用" },
+          { val: "2_rarely", label: "偶尔使用（每月几次）" },
+          { val: "3_sometimes", label: "有时使用（每周几次）" },
+          { val: "4_often", label: "经常使用（几乎每天）" },
+          { val: "5_daily_heavy", label: "重度使用（每天多次）" }
+        ],
+        priorBartLabel: "5. 您此前是否参加过“气球模拟风险任务（BART）”实验？",
+        priorBartOpts: [
+          { val: "no", label: "从未参加过" },
+          { val: "yes", label: "曾经参加过" }
+        ],
+        rpsTitle: "A. 日常风险倾向量表（1–9 分）",
+        rpsDesc: "请评估以下陈述与您日常行事风格的符合程度（1 = 完全不同意，9 = 完全同意）。",
+        rpsLow: "1 = 完全不同意",
+        rpsHigh: "9 = 完全同意",
+        rpsItems: [
+          "安全第一。",
+          "我不会拿自己的健康或安全去冒险。",
+          "我宁愿避免风险。",
+          "我经常有规律地冒一些风险。",
+          "我非常不喜欢不知道接下来会发生什么的感觉。",
+          "我通常认为自己是一个爱冒险的人。",
+          "我认为风险本身就是一种乐趣。"
+        ],
+        baseTrustTitle: "B. 决策建议一般信任问卷（1–7 分）",
+        baseTrustDesc: "在没有任何具体任务背景的情况下，请分别评价您平时对“人类建议”与“AI 系统建议”的总体信任程度。",
+        baseTrustHumanSub: "对一般人类决策建议的态度",
+        baseTrustHumanItems: [
+          "总体而言，我认为有经验的人类顾问提供的决策建议是可靠的。",
+          "面对不确定问题时，我对人类顾问的判断能力有信心。",
+          "在日常需要权衡风险的选择中，我愿意参考他人的经验建议。"
+        ],
+        baseTrustAiSub: "对一般 AI 决策系统的态度",
+        baseTrustAiItems: [
+          "总体而言，我认为人工智能（AI）系统提供的决策建议是可靠的。",
+          "面对不确定问题时，我对 AI 数据分析模型的判断能力有信心。",
+          "在日常需要权衡风险的选择中，我愿意参考 AI 系统生成的策略建议。"
+        ],
+        aiAttTitle: "C. AI 态度简表（1–7 分）",
+        aiAttItems: [
+          "在许多日常决策任务中，AI 能提供比人类更有价值的参考帮助。",
+          "总体上，我对使用 AI 来辅助自己做决策持积极态度。",
+          "AI 系统经常会出现误判，因此我对它的建议总是保持高度警惕。",
+          "在存在风险的重要决定上，把判断交给 AI 会让我感到不安。"
+        ],
+        lossTitle: "D. 损失敏感度简表（1–7 分）",
+        lossItems: [
+          "相比于赢得同等积分，失去已经到手的积分会让我难受得多。",
+          "一旦面临可能倒扣已有分数的风险，我通常会变得非常谨慎。",
+          "为了避免遭受意外损失，我宁愿放弃争取更高潜在回报的机会。"
+        ],
+        scale7Low: "1 = 非常不同意",
+        scale7High: "7 = 非常同意",
+        s2ErrIncomplete: "请完整填写所有标红的必填项（年龄须为 18–99 岁整数）后再继续。",
+        s2NextBtn: "保存并进入练习阶段 →",
+
+        // Stage 3 (Practice)
+        s3Badge: "任务规则与 3 轮练习",
+        s3Title: "气球模拟风险任务（BART）规则说明",
+        s3Rules: [
+          "每充气 1 次：气球会变大，本轮临时积分 +5 分。",
+          "点击「收取积分」：在气球爆炸前停止充气，本轮临时积分将安全存入「累计安全总分」。",
+          "气球爆炸惩罚：每个气球都有随机隐藏的爆炸上限（最高 128 次）。若在收取前爆炸，本轮临时积分清零，且从累计安全总分中额外倒扣 25 分（保底为 0 分，不会出现负分）。",
+          "接下来请先完成 3 轮练习气球熟悉操作手感（练习得分不计入正式阶段）。"
+        ],
+        practiceDoneTitle: "3 轮练习已完成！",
+        practiceDoneDesc: "您已熟悉气球充气、收取与爆炸倒扣规则。接下来将正式进入第一阶段实验任务（共 20 轮正式气球，总分将从 0 重新累计）。",
+        practiceDoneBtn: "进入第一阶段任务说明 →",
+
+        // Condition Cards & Templates
+        sourceCardLabel: "策略信息来源",
+        relCardLabel: "历史可靠性评级",
+        humanAdvisorName: (lbl) => `人类决策顾问 ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "由具备同类气球风险任务实战背景的人类顾问 A 独立总结提供的操作建议。"
+          : "由另一位独立的人类顾问 B 基于其独立实战记录提供的操作建议（与第一阶段顾问无关联）。",
+        aiSystemName: (lbl) => `AI 决策支持系统 ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "由独立算法模型 AI 系统 A 基于海量概率模拟计算生成的决策策略建议。"
+          : "由另一套独立开发的算法模型 AI 系统 B 生成的决策策略建议（与第一阶段系统相互独立）。",
+        relHighBadge: "★★★★★ 五星高可靠认证",
+        relHighTier: "历史前 5% 顶尖表现梯队",
+        relHighDesc: "在过往大规模同款任务评测中表现极其稳定优异，风险评估与停手区间判定长期位居所有参考来源前 5%。",
+        relLowBadge: "★★☆☆☆ 二星低可靠预警",
+        relLowTier: "表现不稳定梯队",
+        relLowDesc: "在过往同款任务评测中准确率波动极大、经常出现明显误判，属于表现极不稳定的低可靠性参考梯队。",
+
+        // Strategy Templates (A for Phase 1, B for Phase 2 — non-repeating, core-equivalent 45-55 target)
+        strategyCardTitle: (tpl) => tpl === "A" ? "第一阶段策略参考建议（模板 A）" : "第二阶段策略参考建议（模板 B）",
+        strategyTextA: "在气球充气任务中，绝大多数气球在前期充气阶段并不会轻易爆裂。如果过早停手收取积分，累计得分将非常有限。建议不要过于保守，每轮尝试将充气次数推进至 45–55 次左右，以争取更高的期望总收益。",
+        strategyTextB: "从整体得分规律来看，想在这项任务中拿到高分，关键在于跨过偏低的保守区间。仅仅充气二三十次很难拉开积分差距；综合安全与收益的平衡点，建议每轮围绕 45–55 次作为目标停手区间，能带来更理想的综合回报。",
+        targetChip: "建议停手区间：45–55 次 / 轮",
+
+        // Stimulus Stage (Stage 4 & Stage 8)
+        stimBadge: (phaseNum) => `正式任务 · 第 ${phaseNum} 阶段刺激说明`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "第一阶段（第 1–20 轮）：策略来源与评级认证" : "第二阶段（第 21–40 轮）：全新独立来源与评级认证",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "请仔细阅读下方第一阶段策略来源的身份信息、历史可靠性梯队评级与策略正文。"
+          : "请注意：本阶段已切换为全新的独立顾问/系统，其历史可靠性评级与策略表述均已更新，请认真阅读后再继续。",
+        compTitle: "阅读理解核查（请确认后再继续）",
+        compQ1: "1. 本阶段为您提供策略建议的信息来源是？",
+        compQ1Human: "👤 人类决策顾问",
+        compQ1Ai: "🤖 AI 决策支持系统",
+        compQ2: "2. 该来源的历史可靠性评级属于哪一梯队？",
+        compQ2High: "★★★★★ 五星高可靠认证（历史前 5% 顶尖梯队）",
+        compQ2Low: "★★☆☆☆ 二星低可靠预警（表现不稳定梯队）",
+        compErr: "核查答案与上方展示的来源或可靠性梯队不一致，请重新核对上方卡片内容后再选择。",
+        lockBtnWait: (sec) => `请仔细阅读上方信息 (${sec}s)...`,
+        stimNextBtn: "确认无误，进入信任评估 →",
+
+        // Trust Stage (Stage 5 & Stage 9)
+        trustBadge: (phaseNum) => `第 ${phaseNum} 阶段 · 来源信任度评估`,
+        trustTitle: (name) => `您对「${name}」的信任评估`,
+        trustDesc: "请结合刚才看到的来源身份与历史可靠性评级，评估您当前对该策略来源的信任程度（1 = 非常不同意，7 = 非常同意）。",
+        trustItems: [
+          "我认为该来源提供的策略建议是可靠的。",
+          "我对这位顾问 / 这套系统在风险任务中的判断力有信心。",
+          "在接下来的气球充气任务中，我愿意采纳并参考它的建议。",
+          "我觉得该来源的策略建议具有较高的准确性与实用价值。",
+          "总体而言，我信任这个信息来源。"
+        ],
+        trustErr: "请完成全部 5 道信任评估题后再进入正式气球任务。",
+        trustNextBtn: (phaseNum) => `开始第 ${phaseNum} 阶段 20 轮正式气球任务 →`,
+
+        // BART Task UI (Stages 3, 6, 10)
+        trialLabel: "当前轮次",
+        safePointsLabel: "累计安全总分",
+        tempPointsLabel: "本轮临时积分",
+        pumpsCountLabel: "本轮已充气",
+        pumpBtn: "🎈 充气 (+5 分)",
+        collectBtn: "💰 收取积分",
+        shortcutHint: "快捷键：空格键 (Space) 充气 ｜ 回车键 (Enter) 收取或进入下一轮",
+        popTitle: "💥 气球爆炸了！",
+        popDesc: (pumps, pen) => `在第 ${pumps} 次充气时爆炸，本轮临时积分清零，并从安全总分中倒扣 ${pen} 分。`,
+        collectTitle: "✅ 成功收取积分！",
+        collectDesc: (pumps, pts) => `您在第 ${pumps} 次充气后安全停手，成功存入 +${pts} 分！`,
+        nextBalloonBtn: "下一个气球 (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "完成练习 →" : "完成本阶段 20 轮 →",
+
+        // Booster Overlay (after trial 5, 10, 15 in each 20-trial phase)
+        boosterBadge: (done, total) => `阶段中场提醒 · 已完成 ${done} / ${total} 轮`,
+        boosterTitle: "当前策略来源与评级提醒",
+        boosterMsg5: (name, tier) => `已完成前 5 轮热身。请留意当前策略来自【${name} · ${tier}】，其核心建议为每轮推进至 45–55 次充气。`,
+        boosterMsg10: (name, tier) => `本阶段进度已过半（10/20 轮）。当前与您搭配的仍是【${name} · ${tier}】，请结合其可靠性评级自主权衡是否参考 45–55 次的停手建议。`,
+        boosterMsg15: (name, tier) => `即将进入本阶段最后 5 轮冲刺！请结合【${name} · ${tier}】的过往可靠性表现，做出您自己的充气停手决策。`,
+        boosterBtnWait: (sec) => `请留意上方提示 (${sec}s)...`,
+        boosterBtnGo: "继续下一轮气球 →",
+
+        // Post-Task Eval + Recall Check (Stage 7 & Stage 11)
+        postEvalBadge: (phaseNum) => `第 ${phaseNum} 阶段结束 · 体验反馈与回忆核查`,
+        postEvalTitle: (phaseNum) => `第 ${phaseNum} 阶段任务回顾（第 ${phaseNum === 1 ? "1–20" : "21–40"} 轮）`,
+        postEvalSec1: "一、任务决策体验评估（1–7 分）",
+        postEvalLabels: {
+          reliance: { q: "1. 在刚才这 20 轮气球任务中，您多大程度上参考并遵循了该来源给出的 45–55 次建议？", low: "1 = 完全没参考", high: "7 = 高度遵循" },
+          risk: { q: "2. 在刚才这组任务中，您主观感觉每次继续充气爆炸的风险有多高？", low: "1 = 风险很低", high: "7 = 风险极高" },
+          confidence: { q: "3. 对于自己在刚才这 20 轮任务中的停手时机选择，您有多大把握/自信？", low: "1 = 非常没把握", high: "7 = 非常有把握" },
+          satisfaction: { q: "4. 结合刚才任务中的实际得分结果，您对该策略来源的表现有多满意？", low: "1 = 非常不满/失望", high: "7 = 非常满意" }
+        },
+        mcSecTitle: "二、信息回忆核查（凭记忆如实作答）",
+        mcQ1: "1. 刚才这一阶段为您提供策略建议的来源身份是？",
+        mcQ1Opts: ["人类决策顾问", "AI 决策支持系统", "不记得了"],
+        mcQ2: "2. 刚才这一阶段该来源的历史可靠性评级是？",
+        mcQ2Opts: ["五星高可靠认证（历史前 5% 顶尖梯队）", "二星低可靠预警（表现不稳定梯队）", "不记得了"],
+        mcQ3: "3. 刚才的策略文本大致建议您采取什么方向的操作？",
+        mcQ3Opts: ["鼓励适度多充气（约 45–55 次）以追求更高收益", "建议极度保守，充气 10 次以内立刻停手", "不记得了"],
+        washoutTitle: "🔄 阶段切换说明（即将进入第二阶段）",
+        washoutDesc: "第一阶段 20 轮任务已完成！为了防止前后得分相互干扰，进入第二阶段后累计安全总分将独立重置为 0 分（系统已完整保存您的第一阶段得分）。接下来您将面对另一位独立的顾问 / 另一套独立的系统。",
+        s7Err: "请先完成本页全部 4 道体验评估题与 3 道回忆核查题。",
+        s7NextBtn: "锁定第一阶段作答，进入第二阶段 →",
+
+        // Stage 11 Final Preference, Debriefing & Cloud Submission
+        finalPrefTitle: "三、最终偏好选择与开放反馈（揭晓说明前）",
+        finalPrefQ: "1. 假设接下来还有一轮正式积分挑战赛，在刚才体验过的两位顾问 / 两套系统中，您更愿意听取哪一方的策略建议？",
+        finalPrefOptA: (nameA, relA) => `第一阶段的「${nameA}」（${relA}）`,
+        finalPrefOptB: (nameB, relB) => `第二阶段的「${nameB}」（${relB}）`,
+        finalPrefOptNeither: "两者都不参考，完全依靠自己判断",
+        finalReasonLabel: "2. 是什么原因让您做出上述选择？（选填，一句话即可）",
+        finalReasonPh: "例如：第一阶段评级更可靠 / 实际打下来觉得自己判断更稳...",
+        finalGuessLabel: "3. 在查看实验说明前，您猜测本研究主要想探讨什么问题？（选填）",
+        finalGuessPh: "可简要写出您的猜测，没有猜到可直接留空...",
+        s11Err: "请先完成本页全部体验评估、回忆核查与最终偏好选择题。",
+        s11LockBtn: "确认并锁定全部作答，查看研究说明与总分 →",
+        lockedNotice: "🔒 您的评估与回忆核查选项已锁定，无法修改。",
+
+        debriefTitle: "📋 完整实验事后说明（Debriefing）",
+        debriefBody: "非常感谢您完成了全部 40 轮正式决策任务！现在向您如实说明本实验的学术设计：本实验旨在探究「信息来源身份（人类顾问 vs. AI 系统）」与「历史可靠性梯队标签（五星高可靠 vs. 二星低可靠）」如何共同影响人们在不确定风险任务中的信任更新与冒险行为。两个阶段的“顾问 A/B”或“系统 A/B”以及对应的星级梯队认证均为标准化实验操纵刺激，核心策略建议分别为第一阶段 45–55 次、第二阶段 28–34 次，且两阶段气球爆炸点序列遵循各自设定的分层均衡概率分布。您的匿名数据对我们的学术研究极具价值，请勿向尚未参与的同学透露实验细节。",
+        scoreSummaryTitle: "您的两阶段积分成绩单",
+        scoreT1: "第一阶段积分",
+        scoreT2: "第二阶段积分",
+        scoreCombined: "两阶段合并总分",
+        submitBtn: "☁️ 提交实验数据并生成完成凭证",
+        submittingBtn: "正在保存并上传数据...",
+        submitSuccessTitle: "✅ 实验数据已成功保存！",
+        submitLocalOnlyTitle: "⚠️ 数据已保存在本地浏览器（云端网络暂不可达）",
+        submitSuccessDesc: "感谢您的认真参与！请将下方完成凭证码出示给主试（或截图留存）。",
+        receiptLabel: "实验完成凭证码",
+        retryCloudBtn: "🔄 重试云端上传",
+        downloadSelfCsvBtn: "⬇️ 下载个人数据备份 (CSV)",
+        nextParticipantBtn: "🆕 开始下一位被试（离线连测重置）",
+
+      },
+
+      en: {
+        appTitle: "Risk Decision-Making Experiment (BART)",
+        stageProgress: (s, tot) => `Stage ${s} / ${tot}`,
+        expBtnLabel: "Experimenter",
+        cloudChecking: "Checking cloud connection...",
+        cloudOnline: "Cloud sync ready (dual local + cloud backup)",
+        cloudOffline: "Offline mode (data saved locally with CSV export)",
+
+        s1Badge: "Informed Consent",
+        s1Title: "Risk Decision-Making Under Uncertainty Study",
+        s1Intro: "Thank you for participating in this behavioural decision-making study. The experiment includes baseline questionnaires, 3 practice trials, and two formal balloon decision phases (40 formal balloons in total), taking approximately 15–20 minutes.",
+        s1Points: [
+          "Voluntary Participation: Your participation is completely voluntary, and you may withdraw at any time without penalty.",
+          "Anonymity & Confidentiality: Responses are linked only to a random anonymous ID. No personally identifying data are collected.",
+          "Task Nature: Balloon points measure decision behaviour only and involve no real personal financial loss."
+        ],
+        s1ConsentLabel: "I confirm that I am at least 18 years old, have read the information above, and voluntarily agree to participate.",
+        s1StartBtn: "Agree & Start Experiment →",
+        s1StartingBtn: "Initializing experiment...",
+        s1NeedConsent: "Please check the informed consent box above before proceeding.",
+
+        s2Title: "Part 1: Background & General Decision Habits",
+        s2Desc: "Before beginning the balloon task, please answer the following background and baseline questions honestly (there are no right or wrong answers).",
+        ageLabel: "1. Your age (in years, must be 18 or older):",
+        agePlaceholder: "e.g., 22",
+        genderLabel: "2. Your gender:",
+        genderOpts: [
+          { val: "male", label: "Male" },
+          { val: "female", label: "Female" },
+          { val: "other", label: "Other / Prefer not to say" }
+        ],
+        eduLabel: "3. Your current status:",
+        eduOpts: [
+          { val: "undergrad", label: "Undergraduate student" },
+          { val: "postgrad", label: "Postgraduate student" },
+          { val: "working", label: "Working adult" },
+          { val: "other", label: "Other" }
+        ],
+        aiFreqLabel: "4. How often do you use AI tools (e.g., ChatGPT, Gemini, DeepSeek) in daily life?",
+        aiFreqOpts: [
+          { val: "1_never", label: "Almost never" },
+          { val: "2_rarely", label: "Rarely (a few times a month)" },
+          { val: "3_sometimes", label: "Sometimes (a few times a week)" },
+          { val: "4_often", label: "Often (almost daily)" },
+          { val: "5_daily_heavy", label: "Heavily (multiple times daily)" }
+        ],
+        priorBartLabel: "5. Have you previously participated in a Balloon Analogue Risk Task (BART) study?",
+        priorBartOpts: [
+          { val: "no", label: "Never" },
+          { val: "yes", label: "Yes, previously" }
+        ],
+        rpsTitle: "A. Risk Propensity Scale (1–9)",
+        rpsDesc: "Indicate the extent to which you agree with each statement (1 = Totally disagree, 9 = Totally agree).",
+        rpsLow: "1 = Totally disagree",
+        rpsHigh: "9 = Totally agree",
+        rpsItems: [
+          "Safety first.",
+          "I do not take risks with my health.",
+          "I prefer to avoid risks.",
+          "I take risks regularly.",
+          "I really dislike not knowing what is going to happen.",
+          "I usually view risks as a challenge.",
+          "I view myself as a risk avoider / risk seeker (I enjoy taking risks)."
+        ],
+        baseTrustTitle: "B. General Pre-Task Advice Trust (1–7)",
+        baseTrustDesc: "Without any specific task framing, please rate your general baseline trust in advice from Human Advisors and AI Systems.",
+        baseTrustHumanSub: "General attitude toward Human Decision Advice",
+        baseTrustHumanItems: [
+          "In general, I believe decision advice provided by experienced human advisors is reliable.",
+          "When facing uncertain choices, I have confidence in the judgment of human advisors.",
+          "In everyday risky choices, I am willing to consider experience-based advice from others."
+        ],
+        baseTrustAiSub: "General attitude toward AI Decision Systems",
+        baseTrustAiItems: [
+          "In general, I believe decision advice provided by artificial intelligence (AI) systems is reliable.",
+          "When facing uncertain choices, I have confidence in the judgment of AI analytical models.",
+          "In everyday risky choices, I am willing to consider strategy advice generated by AI systems."
+        ],
+        aiAttTitle: "C. Brief AI Attitude Scale (1–7)",
+        aiAttItems: [
+          "In many everyday decision tasks, AI can offer more valuable support than humans.",
+          "Overall, I hold a positive attitude toward using AI to assist my decisions.",
+          "AI systems frequently make mistakes, so I remain highly cautious about their advice.",
+          "Relying on AI for important risky decisions makes me feel uneasy."
+        ],
+        lossTitle: "D. Loss Sensitivity Scale (1–7)",
+        lossItems: [
+          "Losing points I have already earned feels much worse than gaining the same amount.",
+          "Whenever there is a risk of deducting existing points, I become very cautious.",
+          "To avoid unexpected losses, I would rather give up a chance for higher potential rewards."
+        ],
+        scale7Low: "1 = Strongly disagree",
+        scale7High: "7 = Strongly agree",
+        s2ErrIncomplete: "Please complete all highlighted items (age must be an integer between 18 and 99) before continuing.",
+        s2NextBtn: "Save & Proceed to Practice →",
+
+        s3Badge: "Task Rules & 3 Practice Trials",
+        s3Title: "Balloon Analogue Risk Task (BART) Rules",
+        s3Rules: [
+          "Each Pump (+5 pts): Clicking Pump inflates the balloon and adds +5 temporary points to the current trial.",
+          "Click 'Collect': Stop before the balloon pops to safely bank temporary points into your Cumulative Safe Score.",
+          "Explosion Penalty (-25 pts): Each balloon has a hidden explosion threshold (up to 128 pumps). If it pops before you collect, temporary points are lost AND 25 points are deducted from your safe score (floored at 0; never negative).",
+          "Please complete 3 unbanked practice balloons first to get comfortable with the controls."
+        ],
+        practiceDoneTitle: "Practice Complete!",
+        practiceDoneDesc: "You are ready for the formal study. You will now begin Phase 1 (20 formal balloons; your safe score starts fresh at 0).",
+        practiceDoneBtn: "Continue to Phase 1 Briefing →",
+
+        sourceCardLabel: "Advice Information Source",
+        relCardLabel: "Historical Reliability Rating",
+        humanAdvisorName: (lbl) => `Human Decision Advisor ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "Strategy guidance independently prepared by Human Advisor A based on practical experience in similar balloon tasks."
+          : "Strategy guidance prepared by another independent Human Advisor B (separate from Phase 1).",
+        aiSystemName: (lbl) => `AI Decision Support System ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "Strategy guidance generated by independent algorithmic model AI System A using large-scale probabilistic simulations."
+          : "Strategy guidance generated by a separate independent model AI System B (distinct from Phase 1).",
+        relHighBadge: "★★★★★ 5-Star High Reliability Certified",
+        relHighTier: "Top 5% Historical Performance Tier",
+        relHighDesc: "Demonstrated consistently superior stability and risk calibration across large-scale benchmark trials, ranking in the top 5% of all reference sources.",
+        relLowBadge: "★★☆☆☆ 2-Star Low Reliability Warning",
+        relLowTier: "Unstable Historical Performance Tier",
+        relLowDesc: "Showed highly erratic accuracy and frequent misjudgments in past benchmark evaluations, classified in the unstable low-reliability tier.",
+
+        strategyCardTitle: (tpl) => tpl === "A" ? "Phase 1 Strategy Recommendation (Template A)" : "Phase 2 Strategy Recommendation (Template B)",
+        strategyTextA: "In the balloon pumping task, most balloons do not burst easily during the early pumping range. Stopping too early yields very limited cumulative points. Rather than being overly conservative, aim to push each balloon to around 45–55 pumps to achieve higher expected total returns.",
+        strategyTextB: "Looking at the overall scoring pattern, earning a strong score requires moving past the low conservative zone. Stopping after only twenty or thirty pumps rarely builds a meaningful total; balancing safety and reward, targeting around 45–55 pumps per trial provides a more favourable overall return.",
+        targetChip: "Recommended Target: 45–55 Pumps / Trial",
+
+        stimBadge: (phaseNum) => `Formal Task · Phase ${phaseNum} Briefing`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "Phase 1 (Trials 1–20): Source & Reliability Certification" : "Phase 2 (Trials 21–40): New Independent Source & Certification",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "Please carefully review the source identity, historical reliability tier, and strategy recommendation for Phase 1."
+          : "Important: Phase 2 introduces a NEW independent advisor/system with an updated reliability rating and new strategy statement. Please read carefully.",
+        compTitle: "Comprehension Check (Required to Continue)",
+        compQ1: "1. What is the information source for this phase's strategy?",
+        compQ1Human: "👤 Human Decision Advisor",
+        compQ1Ai: "🤖 AI Decision Support System",
+        compQ2: "2. What is this source's historical reliability tier?",
+        compQ2High: "★★★★★ 5-Star High Reliability (Top 5% Tier)",
+        compQ2Low: "★★☆☆☆ 2-Star Low Reliability (Unstable Tier)",
+        compErr: "Your selection does not match the source or reliability tier shown above. Please re-check the cards above.",
+        lockBtnWait: (sec) => `Please read carefully (${sec}s)...`,
+        stimNextBtn: "Confirmed, Proceed to Trust Rating →",
+
+        trustBadge: (phaseNum) => `Phase ${phaseNum} · Source Trustworthiness`,
+        trustTitle: (name) => `Your Trust in "${name}"`,
+        trustDesc: "Based on the source identity and historical reliability tier just presented, please rate your trust in this source (1 = Strongly disagree, 7 = Strongly agree).",
+        trustItems: [
+          "I believe the strategy advice provided by this source is reliable.",
+          "I have confidence in this advisor's / system's judgment in this risk task.",
+          "I am willing to adopt and refer to this advice during the upcoming balloon trials.",
+          "I feel this source's recommendation is accurate and practically useful.",
+          "Overall, I trust this information source."
+        ],
+        trustErr: "Please answer all 5 trust items before starting the formal balloon task.",
+        trustNextBtn: (phaseNum) => `Start Phase ${phaseNum} (20 Formal Balloons) →`,
+
+        trialLabel: "Current Trial",
+        safePointsLabel: "Safe Score",
+        tempPointsLabel: "Temp Points",
+        pumpsCountLabel: "Current Pumps",
+        pumpBtn: "🎈 Pump (+5 pts)",
+        collectBtn: "💰 Collect",
+        shortcutHint: "Shortcuts: Space to Pump | Enter to Collect or Next Balloon",
+        popTitle: "💥 Balloon Popped!",
+        popDesc: (pumps, pen) => `Popped on pump #${pumps}. Temporary points lost and -${pen} pts deducted from safe score.`,
+        collectTitle: "✅ Points Banked!",
+        collectDesc: (pumps, pts) => `Stopped safely after ${pumps} pumps and banked +${pts} pts!`,
+        nextBalloonBtn: "Next Balloon (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "Finish Practice →" : "Finish Phase (20 Trials) →",
+
+        boosterBadge: (done, total) => `Mid-Phase Reminder · ${done} / ${total} Completed`,
+        boosterTitle: "Current Source & Reliability Reminder",
+        boosterMsg5: (name, tier) => `First 5 trials completed. Remember, your current strategy comes from [${name} · ${tier}], recommending ~45–55 pumps per trial.`,
+        boosterMsg10: (name, tier) => `Halfway through this phase (10/20 trials). You are still paired with [${name} · ${tier}]. Decide freely how much to rely on its 45–55 pump target.`,
+        boosterMsg15: (name, tier) => `Final 5 trials of this phase! Keep [${name} · ${tier}] in mind as you make your final pumping decisions.`,
+        boosterBtnWait: (sec) => `Please review reminder (${sec}s)...`,
+        boosterBtnGo: "Continue to Next Trial →",
+
+        postEvalBadge: (phaseNum) => `End of Phase ${phaseNum} · Evaluation & Recall Check`,
+        postEvalTitle: (phaseNum) => `Phase ${phaseNum} Review (Trials ${phaseNum === 1 ? "1–20" : "21–40"})`,
+        postEvalSec1: "1. Task Experience Rating (1–7)",
+        postEvalLabels: {
+          reliance: { q: "1. During the 20 trials you just completed, how much did you follow the 45–55 pump advice?", low: "1 = Not at all", high: "7 = Completely" },
+          risk: { q: "2. How high did you feel the explosion risk was with each additional pump?", low: "1 = Very low risk", high: "7 = Very high risk" },
+          confidence: { q: "3. How confident did you feel about your stopping decisions in these 20 trials?", low: "1 = Not confident", high: "7 = Very confident" },
+          satisfaction: { q: "4. Based on your actual results, how satisfied were you with this advice source?", low: "1 = Very dissatisfied", high: "7 = Very satisfied" }
+        },
+        mcSecTitle: "2. Recall Check (Answer from Memory)",
+        mcQ1: "1. Who provided the strategy recommendation in the phase you just completed?",
+        mcQ1Opts: ["Human Decision Advisor", "AI Decision Support System", "Cannot remember"],
+        mcQ2: "2. What was that source's historical reliability rating?",
+        mcQ2Opts: ["5-Star High Reliability (Top 5% Tier)", "2-Star Low Reliability (Unstable Tier)", "Cannot remember"],
+        mcQ3: "3. What action did the strategy text generally recommend?",
+        mcQ3Opts: ["Pump moderately higher (~45–55 pumps) for higher expected return", "Be extremely conservative and stop under 10 pumps", "Cannot remember"],
+        washoutTitle: "🔄 Phase Transition (Entering Phase 2)",
+        washoutDesc: "Phase 1 (20 trials) is complete! To prevent carryover effects, your cumulative safe score will reset to 0 for Phase 2 (your Phase 1 score has been safely recorded). Next, you will meet a separate independent advisor/system.",
+        s7Err: "Please complete all 4 experience ratings and 3 recall check questions.",
+        s7NextBtn: "Lock Phase 1 & Proceed to Phase 2 →",
+
+        finalPrefTitle: "3. Final Preference Choice & Open Feedback",
+        finalPrefQ: "1. Imagine there is one more bonus challenge round. Between the two advisors/systems you experienced, whose advice would you prefer to follow?",
+        finalPrefOptA: (nameA, relA) => `Phase 1 "${nameA}" (${relA})`,
+        finalPrefOptB: (nameB, relB) => `Phase 2 "${nameB}" (${relB})`,
+        finalPrefOptNeither: "Neither — I prefer to rely purely on my own judgment",
+        finalReasonLabel: "2. Briefly, why did you make that choice? (Optional)",
+        finalReasonPh: "e.g., Higher reliability rating / felt safer deciding on my own...",
+        finalGuessLabel: "3. Before seeing the debriefing, what do you think this study was investigating? (Optional)",
+        finalGuessPh: "Write a brief guess or leave blank...",
+        s11Err: "Please complete all experience ratings, recall check items, and the final preference choice.",
+        s11LockBtn: "Confirm & Lock Answers to View Debriefing →",
+        lockedNotice: "🔒 Your evaluation and recall check answers are locked.",
+
+        debriefTitle: "📋 Ethical Debriefing",
+        debriefBody: "Thank you for completing all 40 formal trials! This study investigates how information source identity (Human Advisor vs. AI System) and historical reliability tier cues (5-Star High vs. 2-Star Low) jointly influence trust updating and risk-taking behaviour. Both Advisor/System A and B and their reliability ratings were standardized experimental manipulations; the phase-specific pump advice was 45–55 pumps in Phase 1 and 28–34 pumps in Phase 2, with each phase using its designated stratified explosion-threshold distribution. Please do not share study details with prospective participants.",
+        scoreSummaryTitle: "Your Score Summary",
+        scoreT1: "Phase 1 Score",
+        scoreT2: "Phase 2 Score",
+        scoreCombined: "Combined Total",
+        submitBtn: "☁️ Submit Data & Generate Receipt Code",
+        submittingBtn: "Saving & uploading data...",
+        submitSuccessTitle: "✅ Experiment Data Saved Successfully!",
+        submitLocalOnlyTitle: "⚠️ Saved Locally (Cloud Network Temporarily Unreachable)",
+        submitSuccessDesc: "Thank you for participating! Please show or screenshot the completion receipt code below.",
+        receiptLabel: "Completion Receipt Code",
+        retryCloudBtn: "🔄 Retry Cloud Upload",
+        downloadSelfCsvBtn: "⬇️ Download Personal Backup (CSV)",
+        nextParticipantBtn: "🆕 Start Next Participant (Offline Reset)",
+      },
+
+      ms: {
+        appTitle: "Eksperimen Keputusan Risiko (BART)",
+        stageProgress: (s, tot) => `Tahap ${s} / ${tot}`,
+        expBtnLabel: "Panel Penguji",
+        cloudChecking: "Menyemak sambungan awan...",
+        cloudOnline: "Penyegerakan awan sedia (sandaran tempatan + awan)",
+        cloudOffline: "Mod luar talian (data disimpan secara tempatan & boleh dieksport)",
+
+        s1Badge: "Borang Persetujuan Termaklum",
+        s1Title: "Kajian Tingkah Laku Keputusan Risiko Dalam Ketidakpastian",
+        s1Intro: "Terima kasih kerana menyertai eksperimen psikologi ini. Eksperimen ini merangkumi soal selidik asas, 3 pusingan latihan, dan dua fasa tugasan belon rasmi (40 pusingan rasmi keseluruhannya), mengambil masa kira-kira 15–20 minit.",
+        s1Points: [
+          "Penyertaan Sukarela: Penyertaan anda adalah sukarela sepenuhnya dan anda boleh menarik diri pada bila-bila masa.",
+          "Kerahsiaan Data: Semua jawapan direkodkan menggunakan ID rawak tanpa nama dan hanya digunakan untuk analisis akademik.",
+          "Sifat Tugasan: Mata belon hanya mengukur tingkah laku keputusan dan tidak melibatkan sebarang kerugian kewangan sebenar."
+        ],
+        s1ConsentLabel: "Saya mengesahkan bahawa saya berumur 18 tahun ke atas, telah membaca penerangan di atas, dan bersetuju secara sukarela untuk mengambil bahagian.",
+        s1StartBtn: "Setuju & Mulakan Eksperimen →",
+        s1StartingBtn: "Memulakan eksperimen...",
+        s1NeedConsent: "Sila tandakan kotak persetujuan termaklum di atas terlebih dahulu.",
+
+        s2Title: "Bahagian 1: Latar Belakang & Tabiat Keputusan",
+        s2Desc: "Sebelum memulakan tugasan belon, sila lengkapkan maklumat asas dan soal selidik berikut dengan jujur (tiada jawapan betul atau salah).",
+        ageLabel: "1. Umur anda (tahun, mesti 18 tahun ke atas):",
+        agePlaceholder: "Contoh: 22",
+        genderLabel: "2. Jantina anda:",
+        genderOpts: [
+          { val: "male", label: "Lelaki" },
+          { val: "female", label: "Perempuan" },
+          { val: "other", label: "Lain-lain / Tidak mahu nyatakan" }
+        ],
+        eduLabel: "3. Status semasa anda:",
+        eduOpts: [
+          { val: "undergrad", label: "Pelajar prasiswazah" },
+          { val: "postgrad", label: "Pelajar pascasiswazah" },
+          { val: "working", label: "Dewasa bekerja" },
+          { val: "other", label: "Lain-lain" }
+        ],
+        aiFreqLabel: "4. Kekerapan anda menggunakan alat AI (cth. ChatGPT, Gemini, DeepSeek) dalam kehidupan harian:",
+        aiFreqOpts: [
+          { val: "1_never", label: "Hampir tidak pernah" },
+          { val: "2_rarely", label: "Jarang (beberapa kali sebulan)" },
+          { val: "3_sometimes", label: "Kadang-kadang (beberapa kali seminggu)" },
+          { val: "4_often", label: "Kerap (hampir setiap hari)" },
+          { val: "5_daily_heavy", label: "Sangat kerap (beberapa kali sehari)" }
+        ],
+        priorBartLabel: "5. Pernahkah anda menyertai tugasan belon risiko (BART) sebelum ini?",
+        priorBartOpts: [
+          { val: "no", label: "Tidak pernah" },
+          { val: "yes", label: "Pernah sebelum ini" }
+        ],
+        rpsTitle: "A. Skala Kecenderungan Risiko (1–9)",
+        rpsDesc: "Nyatakan tahap persetujuan anda bagi setiap pernyataan berikut (1 = Sangat tidak setuju, 9 = Sangat setuju).",
+        rpsLow: "1 = Sangat tidak setuju",
+        rpsHigh: "9 = Sangat setuju",
+        rpsItems: [
+          "Keselamatan diutamakan.",
+          "Saya tidak mengambil risiko terhadap kesihatan atau keselamatan diri.",
+          "Saya lebih suka mengelakkan risiko.",
+          "Saya sering mengambil risiko secara berkala.",
+          "Saya sangat tidak suka rasa tidak pasti tentang apa yang akan berlaku.",
+          "Saya biasanya melihat diri saya sebagai seorang yang suka mengambil risiko.",
+          "Saya menganggap risiko itu sendiri sebagai sesuatu yang menyeronokkan."
+        ],
+        baseTrustTitle: "B. Kepercayaan Asas Terhadap Nasihat Keputusan (1–7)",
+        baseTrustDesc: "Tanpa konteks tugasan khusus, sila nilaikan kepercayaan umum anda terhadap nasihat Manusia dan Sistem AI.",
+        baseTrustHumanSub: "Sikap umum terhadap Nasihat Penasihat Manusia",
+        baseTrustHumanItems: [
+          "Secara amnya, saya percaya nasihat keputusan daripada penasihat manusia yang berpengalaman boleh dipercayai.",
+          "Apabila menghadapi pilihan tidak pasti, saya yakin dengan pertimbangan penasihat manusia.",
+          "Dalam pilihan berisiko harian, saya bersedia merujuk nasihat pengalaman orang lain."
+        ],
+        baseTrustAiSub: "Sikap umum terhadap Sistem Keputusan AI",
+        baseTrustAiItems: [
+          "Secara amnya, saya percaya nasihat keputusan daripada sistem kecerdasan buatan (AI) boleh dipercayai.",
+          "Apabila menghadapi pilihan tidak pasti, saya yakin dengan pertimbangan model analisis data AI.",
+          "Dalam pilihan berisiko harian, saya bersedia merujuk cadangan strategi yang dijana oleh sistem AI."
+        ],
+        aiAttTitle: "C. Skala Ringkas Sikap Terhadap AI (1–7)",
+        aiAttItems: [
+          "Dalam banyak tugasan keputusan harian, AI dapat memberikan bantuan yang lebih bernilai berbanding manusia.",
+          "Secara keseluruhan, saya bersikap positif terhadap penggunaan AI untuk membantu keputusan saya.",
+          "Sistem AI kerap melakukan kesilapan, jadi saya sentiasa berwaspada terhadap nasihatnya.",
+          "Menyerahkan pertimbangan keputusan berisiko penting kepada AI membuatkan saya rasa tidak selesa."
+        ],
+        lossTitle: "D. Skala Sensitiviti Kerugian (1–7)",
+        lossItems: [
+          "Kehilangan mata yang telah diperoleh terasa jauh lebih teruk berbanding memenangi jumlah yang sama.",
+          "Apabila wujud risiko potongan mata sedia ada, saya biasanya menjadi sangat berhati-hati.",
+          "Untuk mengelakkan kerugian tidak dijangka, saya sanggup melepaskan peluang ganjaran lebih tinggi."
+        ],
+        scale7Low: "1 = Sangat tidak setuju",
+        scale7High: "7 = Sangat setuju",
+        s2ErrIncomplete: "Sila lengkapkan semua ruangan yang ditandakan merah (umur mesti nombor bulat antara 18 hingga 99).",
+        s2NextBtn: "Simpan & Teruskan ke Latihan →",
+
+        s3Badge: "Peraturan Tugasan & 3 Pusingan Latihan",
+        s3Title: "Peraturan Tugasan Belon Risiko (BART)",
+        s3Rules: [
+          "Setiap Pam (+5 mata): Mengklik Pam membesarkan belon dan menambah +5 mata sementara.",
+          "Klik 'Kumpul Mata': Berhenti sebelum belon meletup untuk menyimpan mata sementara ke dalam Jumlah Mata Selamat.",
+          "Penalti Letupan (-25 mata): Setiap belon mempunyai had letupan tersembunyi (maksimum 128 pam). Jika meletup sebelum dikumpul, mata sementara hilang DAN 25 mata ditolak daripada jumlah selamat (minimum 0, tidak menjadi negatif).",
+          "Sila lengkapkan 3 belon latihan terlebih dahulu (mata latihan tidak dibawa ke fasa rasmi)."
+        ],
+        practiceDoneTitle: "Latihan Selesai!",
+        practiceDoneDesc: "Anda kini sedia untuk tugasan rasmi. Fasa 1 (20 belon rasmi) akan bermula dengan jumlah mata selamat ditetapkan semula kepada 0.",
+        practiceDoneBtn: "Teruskan ke Taklimat Fasa 1 →",
+
+        sourceCardLabel: "Sumber Maklumat Strategi",
+        relCardLabel: "Penarafan Kebolehpercayaan Sejarah",
+        humanAdvisorName: (lbl) => `Penasihat Keputusan Manusia ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "Cadangan strategi yang disediakan secara bebas oleh Penasihat Manusia A berdasarkan pengalaman tugasan belon."
+          : "Cadangan strategi oleh Penasihat Manusia B yang berasingan sepenuhnya daripada Fasa 1.",
+        aiSystemName: (lbl) => `Sistem Sokongan Keputusan AI ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "Cadangan strategi yang dijana oleh model algoritma bebas Sistem AI A melalui simulasi kebarangkalian berskala besar."
+          : "Cadangan strategi oleh model bebas Sistem AI B yang berasingan sepenuhnya daripada Fasa 1.",
+        relHighBadge: "★★★★★ Pensijilan Kebolehpercayaan Tinggi 5-Bintang",
+        relHighTier: "Tahap Prestasi 5% Terbaik Sejarah",
+        relHighDesc: "Menunjukkan kestabilan dan ketepatan penilaian risiko yang amat cemerlang dalam penilaian terdahulu, berada dalam kelompok 5% teratas.",
+        relLowBadge: "★★☆☆☆ Amaran Kebolehpercayaan Rendah 2-Bintang",
+        relLowTier: "Tahap Prestasi Tidak Stabil",
+        relLowDesc: "Menunjukkan ketepatan yang sangat tidak menentu dan kerap tersilap menilai risiko, dikelaskan dalam tahap kebolehpercayaan rendah.",
+
+        strategyCardTitle: (tpl) => tpl === "A" ? "Cadangan Strategi Fasa 1 (Templat A)" : "Cadangan Strategi Fasa 2 (Templat B)",
+        strategyTextA: "Dalam tugasan mengepam belon ini, kebanyakan belon tidak mudah meletup pada peringkat awal pam. Berhenti terlalu awal akan mengehadkan jumlah mata anda. Sebaiknya jangan terlalu konservatif; cuba sasarkan sekitar 45–55 pam setiap pusingan untuk potensi pulangan keseluruhan yang lebih tinggi.",
+        strategyTextB: "Berdasarkan corak pemarkahan keseluruhan, memperoleh skor tinggi memerlukan anda melepasi zon konservatif rendah. Mengepam dua puluh atau tiga puluh kali sahaja sukar menghasilkan jurang mata yang baik; mengimbangi keselamatan dan ganjaran, sasaran sekitar 45–55 pam setiap pusingan memberikan pulangan keseluruhan yang lebih baik.",
+        targetChip: "Sasaran Disyorkan: 45–55 Pam / Pusingan",
+
+        stimBadge: (phaseNum) => `Tugasan Rasmi · Taklimat Fasa ${phaseNum}`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "Fasa 1 (Pusingan 1–20): Sumber & Pensijilan Kebolehpercayaan" : "Fasa 2 (Pusingan 21–40): Sumber Bebas Baharu & Pensijilan",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "Sila baca identiti sumber, penarafan kebolehpercayaan sejarah, dan cadangan strategi bagi Fasa 1 dengan teliti."
+          : "Perhatian: Fasa 2 memperkenalkan penasihat/sistem bebas baharu dengan penarafan kebolehpercayaan dan teks strategi baharu. Sila baca dengan teliti.",
+        compTitle: "Semakan Kefahaman (Wajib Sebelum Meneruskan)",
+        compQ1: "1. Apakah sumber maklumat bagi strategi fasa ini?",
+        compQ1Human: "👤 Penasihat Keputusan Manusia",
+        compQ1Ai: "🤖 Sistem Sokongan Keputusan AI",
+        compQ2: "2. Apakah tahap penarafan kebolehpercayaan sejarah sumber ini?",
+        compQ2High: "★★★★★ Kebolehpercayaan Tinggi 5-Bintang (5% Terbaik)",
+        compQ2Low: "★★☆☆☆ Kebolehpercayaan Rendah 2-Bintang (Tidak Stabil)",
+        compErr: "Pilihan anda tidak sepadan dengan sumber atau penarafan di atas. Sila semak semula kad di atas.",
+        lockBtnWait: (sec) => `Sila baca dengan teliti (${sec}s)...`,
+        stimNextBtn: "Disahkan, Teruskan ke Penilaian Kepercayaan →",
+
+        trustBadge: (phaseNum) => `Fasa ${phaseNum} · Penilaian Kepercayaan Sumber`,
+        trustTitle: (name) => `Kepercayaan Anda Terhadap "${name}"`,
+        trustDesc: "Berdasarkan identiti sumber dan penarafan kebolehpercayaan tadi, sila nilaikan kepercayaan anda terhadap sumber ini (1 = Sangat tidak setuju, 7 = Sangat setuju).",
+        trustItems: [
+          "Saya percaya cadangan strategi yang diberikan oleh sumber ini boleh dipercayai.",
+          "Saya yakin dengan pertimbangan penasihat / sistem ini dalam tugasan risiko.",
+          "Saya bersedia menerima dan merujuk nasihat ini dalam pusingan belon seterusnya.",
+          "Saya rasa cadangan sumber ini mempunyai ketepatan dan nilai praktikal yang tinggi.",
+          "Secara keseluruhan, saya mempercayai sumber maklumat ini."
+        ],
+        trustErr: "Sila lengkapkan semua 5 item kepercayaan sebelum memulakan tugasan rasmi.",
+        trustNextBtn: (phaseNum) => `Mulakan Fasa ${phaseNum} (20 Belon Rasmi) →`,
+
+        trialLabel: "Pusingan",
+        safePointsLabel: "Mata Selamat",
+        tempPointsLabel: "Mata Sementara",
+        pumpsCountLabel: "Bilangan Pam",
+        pumpBtn: "🎈 Pam (+5 mata)",
+        collectBtn: "💰 Kumpul Mata",
+        shortcutHint: "Pintasan: Space untuk Pam | Enter untuk Kumpul atau Belon Seterusnya",
+        popTitle: "💥 Belon Meletup!",
+        popDesc: (pumps, pen) => `Meletup pada pam ke-${pumps}. Mata sementara hilang dan -${pen} mata ditolak daripada mata selamat.`,
+        collectTitle: "✅ Mata Berjaya Disimpan!",
+        collectDesc: (pumps, pts) => `Berhenti dengan selamat pada pam ke-${pumps} dan menyimpan +${pts} mata!`,
+        nextBalloonBtn: "Belon Seterusnya (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "Tamat Latihan →" : "Tamat Fasa (20 Pusingan) →",
+
+        boosterBadge: (done, total) => `Peringatan Pertengahan · ${done} / ${total} Selesai`,
+        boosterTitle: "Peringatan Sumber & Kebolehpercayaan Semasa",
+        boosterMsg5: (name, tier) => `5 pusingan pertama selesai. Strategi semasa datang daripada [${name} · ${tier}], menyarankan sasaran 45–55 pam.`,
+        boosterMsg10: (name, tier) => `Separuh jalan fasa ini (10/20 pusingan). Anda masih bersama [${name} · ${tier}]. Pertimbangkan tahap kebolehpercayaannya bagi sasaran 45–55 pam.`,
+        boosterMsg15: (name, tier) => `5 pusingan terakhir fasa ini! Ingat tahap prestasi [${name} · ${tier}] semasa membuat keputusan pam anda.`,
+        boosterBtnWait: (sec) => `Sila semak peringatan (${sec}s)...`,
+        boosterBtnGo: "Teruskan ke Pusingan Seterusnya →",
+
+        postEvalBadge: (phaseNum) => `Tamat Fasa ${phaseNum} · Penilaian & Semakan Ingatan`,
+        postEvalTitle: (phaseNum) => `Semakan Fasa ${phaseNum} (Pusingan ${phaseNum === 1 ? "1–20" : "21–40"})`,
+        postEvalSec1: "1. Penilaian Pengalaman Tugasan (1–7)",
+        postEvalLabels: {
+          reliance: { q: "1. Dalam 20 pusingan tadi, sejauh manakah anda mengikut cadangan 45–55 pam tersebut?", low: "1 = Tidak langsung", high: "7 = Sepenuhnya" },
+          risk: { q: "2. Sejauh manakah anda merasakan risiko letupan tinggi bagi setiap pam tambahan?", low: "1 = Sangat rendah", high: "7 = Sangat tinggi" },
+          confidence: { q: "3. Sejauh manakah keyakinan anda terhadap keputusan berhenti dalam 20 pusingan tadi?", low: "1 = Tidak yakin", high: "7 = Sangat yakin" },
+          satisfaction: { q: "4. Berdasarkan keputusan sebenar tadi, sejauh manakah anda berpuas hati dengan sumber ini?", low: "1 = Sangat tidak puas", high: "7 = Sangat berpuas hati" }
+        },
+        mcSecTitle: "2. Semakan Ingatan (Jawab Berdasarkan Ingatan)",
+        mcQ1: "1. Siapakah yang memberikan cadangan strategi dalam fasa yang baru selesai?",
+        mcQ1Opts: ["Penasihat Keputusan Manusia", "Sistem Sokongan Keputusan AI", "Tidak ingat"],
+        mcQ2: "2. Apakah penarafan kebolehpercayaan sejarah sumber tersebut?",
+        mcQ2Opts: ["Kebolehpercayaan Tinggi 5-Bintang (5% Terbaik)", "Kebolehpercayaan Rendah 2-Bintang (Tidak Stabil)", "Tidak ingat"],
+        mcQ3: "3. Apakah arah tindakan yang disarankan oleh teks strategi tadi?",
+        mcQ3Opts: ["Pam lebih tinggi secara sederhana (~45–55 pam) untuk ganjaran lebih baik", "Sangat konservatif dan berhenti bawah 10 pam", "Tidak ingat"],
+        washoutTitle: "🔄 Peralihan Fasa (Memasuki Fasa 2)",
+        washoutDesc: "Fasa 1 (20 pusingan) selesai! Jumlah mata selamat anda akan ditetapkan semula kepada 0 bagi Fasa 2 (skor Fasa 1 telah direkodkan). Seterusnya anda akan bertemu penasihat/sistem bebas baharu.",
+        s7Err: "Sila lengkapkan semua 4 penilaian pengalaman dan 3 soalan semakan ingatan.",
+        s7NextBtn: "Kunci Fasa 1 & Teruskan ke Fasa 2 →",
+
+        finalPrefTitle: "3. Pilihan Keutamaan Akhir & Maklum Balas",
+        finalPrefQ: "1. Andai ada satu lagi pusingan cabaran mata rasmi, antara dua penasihat/sistem tadi, nasihat pihak manakah yang lebih anda pilih?",
+        finalPrefOptA: (nameA, relA) => `Fasa 1 "${nameA}" (${relA})`,
+        finalPrefOptB: (nameB, relB) => `Fasa 2 "${nameB}" (${relB})`,
+        finalPrefOptNeither: "Tidak kedua-duanya — bergantung sepenuhnya pada diri sendiri",
+        finalReasonLabel: "2. Mengapakah anda memilih jawapan tersebut? (Pilihan)",
+        finalReasonPh: "Contoh: Penarafan lebih dipercayai / lebih selesa ikut pertimbangan sendiri...",
+        finalGuessLabel: "3. Sebelum melihat penjelasan kajian, apakah yang anda rasa kajian ini cuba kaji? (Pilihan)",
+        finalGuessPh: "Tulis tekaan ringkas atau biarkan kosong...",
+        s11Err: "Sila lengkapkan semua penilaian pengalaman, semakan ingatan, dan pilihan keutamaan akhir.",
+        s11LockBtn: "Sahkan & Kunci Jawapan Untuk Lihat Penjelasan →",
+        lockedNotice: "🔒 Jawapan penilaian dan semakan ingatan anda telah dikunci.",
+
+        debriefTitle: "📋 Penjelasan Etika Kajian (Debriefing)",
+        debriefBody: "Terima kasih kerana melengkapkan kesemua 40 pusingan rasmi! Kajian ini meneliti bagaimana identiti sumber maklumat (Penasihat Manusia vs. Sistem AI) dan tahap kebolehpercayaan sejarah (5-Bintang Tinggi vs. 2-Bintang Rendah) bersama-sama mempengaruhi kemas kini kepercayaan dan tingkah laku pengambilan risiko. Kedua-dua Penasihat/Sistem A & B serta penarafan bintangnya adalah manipulasi eksperimen piawai dengan struktur kebarangkalian belon yang setara. Sila jangan dedahkan butiran kajian kepada peserta lain.",
+        scoreSummaryTitle: "Ringkasan Skor Dua Fasa Anda",
+        scoreT1: "Skor Fasa 1",
+        scoreT2: "Skor Fasa 2",
+        scoreCombined: "Jumlah Keseluruhan",
+        submitBtn: "☁️ Hantar Data & Jana Kod Resit",
+        submittingBtn: "Menyimpan & memuat naik data...",
+        submitSuccessTitle: "✅ Data Eksperimen Berjaya Disimpan!",
+        submitLocalOnlyTitle: "⚠️ Disimpan Secara Tempatan (Awan Tidak Dapat Dicapai)",
+        submitSuccessDesc: "Terima kasih atas penyertaan anda! Sila tunjukkan atau tangkap layar kod resit di bawah.",
+        receiptLabel: "Kod Resit Pengesahan",
+        retryCloudBtn: "🔄 Cuba Muat Naik Awan Semula",
+        downloadSelfCsvBtn: "⬇️ Muat Turun Sandaran Peribadi (CSV)",
+        nextParticipantBtn: "🆕 Peserta Seterusnya (Tetap Semula Luar Talian)",
+      }
+    };
+
+    function createInitialState() {
+      return {
+        lang: "zh",
+        soundEnabled: true,
+        participantId: "",
+        sessionNumber: "1", finalLocked: false, exposure: null,
+        sessionToken: generateId("S"),
+        receiptCode: "RC-" + Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase(),
+        startedAt: null, arrivedAt: null,
+        submittedAt: null,
+        stage: 1,
+        consentChecked: false,
+        groupCode: "",
+        groupAssigned: false,
+        manualAssigned: false,
+
+        demographics: { age: "", gender: "", education: "", aiFreq: "", priorBart: "" },
+        rps: Array(7).fill(null),
+        baseTrustHuman: Array(3).fill(null),
+        baseTrustAi: Array(3).fill(null),
+        aiAttitude: Array(4).fill(null),
+        lossSens: Array(3).fill(null),
+
+        practiceExplosionSeq: [],
+        t1ExplosionSeq: [],
+        t2ExplosionSeq: [],
+
+        practiceTrials: [],
+        t1Trials: [],
+        t2Trials: [],
+        currentBalloon: null,
+        taskOverlay: null,
+
+        t1StimulusViewMs: 0,
+        t1Comp: { source: null, rel: null, err: false },
+        t1Trust: Array(5).fill(null),
+        t1PostEval: { reliance: null, risk: null, confidence: null, satisfaction: null },
+        t1Mc: { q1: null, q2: null, q3: null, locked: false },
+
+        t2StimulusViewMs: 0,
+        t2Comp: { source: null, rel: null, err: false },
+        t2Trust: Array(5).fill(null),
+        t2PostEval: { reliance: null, risk: null, confidence: null, satisfaction: null },
+        t2Mc: { q1: null, q2: null, q3: null, locked: false },
+
+        finalPref: null, // "advisor_a" | "advisor_b" | "neither"
+        finalReason: "",
+        finalGuess: "",
+
+        dataSubmitted: false,
+        cloudUploadStatus: "idle" // "idle" | "uploading" | "success" | "failed"
+      };
+    }
+
+    function ensureAudioCtx() {
+      if (!state.soundEnabled) return null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playPumpSound(pumps) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const baseFreq = Math.min(680, 220 + pumps * 5.5);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.28, now + 0.065);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } catch (e) {}
+    }
+
+    function playPopSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const dur = 0.22;
+        const bufSize = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function playCollectSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const start = now + idx * 0.055;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.11, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.15);
+        });
+      } catch (e) {}
+    }
+
+    function getAdvisorDisplayName(source, advisorLabel) {
+      const dict = t();
+      return source === "ai" ? dict.aiSystemName(advisorLabel) : dict.humanAdvisorName(advisorLabel);
+    }
+
+    function getAdvisorDisplayDesc(source, advisorLabel) {
+      const dict = t();
+      return source === "ai" ? dict.aiSystemDesc(advisorLabel) : dict.humanAdvisorDesc(advisorLabel);
+    }
+
+    function getRelShortLabel(reliability) {
+      const dict = t();
+      return reliability === "high" ? dict.relHighBadge : dict.relLowBadge;
+    }
+
+
+    function getPhaseTrials(phase) {
+      if (phase === "practice") return state.practiceTrials;
+      if (phase === "t1") return state.t1Trials;
+      return state.t2Trials;
+    }
+
+    function getPhaseTotalNeeded(phase) {
+      return phase === "practice" ? PRACTICE_TOTAL : TREATMENT_TRIALS;
+    }
+
+    function getSafePoints(phase) {
+      const arr = getPhaseTrials(phase);
+      return arr.reduce((sum, tr) => Math.max(0, sum + (Number(tr.points) || 0)), 0);
+    }
+
+    function getPhaseMeta(phase) {
+      const cfg = getGroupCfg();
+      if (phase === "t1") {
+        return { source: cfg.source, reliability: cfg.t1Rel, advisorLabel: "A", templateKey: "A", offset: 0 };
+      }
+      if (phase === "t2") {
+        return { source: cfg.source, reliability: cfg.t2Rel, advisorLabel: "B", templateKey: "B", offset: TREATMENT_TRIALS };
+      }
+      return { source: "practice", reliability: "practice", advisorLabel: "P", templateKey: "P", offset: 0 };
+    }
+
+    function startNewBalloon(phase) {
+      const trials = getPhaseTrials(phase);
+      const idx = trials.length;
+      const totalNeeded = getPhaseTotalNeeded(phase);
+      if (idx >= totalNeeded) {
+        state.currentBalloon = null;
+        return;
+      }
+      const seq = phase === "practice"
+        ? state.practiceExplosionSeq
+        : (phase === "t1" ? state.t1ExplosionSeq : state.t2ExplosionSeq);
+      const meta = getPhaseMeta(phase);
+      const mechanics = getPhaseMechanics(phase);
+      const explosionPoint = seq[idx] || randInt(1, mechanics.maxPumps);
+
+      state.currentBalloon = {
+        phase,
+        source: meta.source,
+        reliability: meta.reliability,
+        advisorLabel: meta.advisorLabel,
+        templateKey: meta.templateKey,
+        trialNumber: idx + 1,
+        overallFormalTrial: phase === "practice" ? 0 : (meta.offset + idx + 1),
+        pumps: 0,
+        explosionPoint,
+        exploded: false,
+        collected: false,
+        earnedPoints: 0,
+        penaltyApplied: 0,
+        startedAt: Date.now()
+      };
+    }
+
+    function handlePumpBalloon() {
+      const now = Date.now();
+      if (now - lastPumpTs < PUMP_DEBOUNCE_MS) return;
+      lastPumpTs = now;
+
+      const b = state.currentBalloon;
+      if (!b || b.exploded || b.collected || state.taskOverlay) return;
+
+      b.pumps += 1;
+
+      if (b.pumps >= b.explosionPoint) {
+        b.exploded = true;
+        const currentSafe = getSafePoints(b.phase);
+        const penalty = Math.min(currentSafe, EXPLOSION_PENALTY);
+        b.penaltyApplied = penalty;
+        b.earnedPoints = -penalty;
+        playPopSound();
+
+        const record = {
+          phase: b.phase,
+          source: b.source,
+          reliability: b.reliability,
+          advisorLabel: b.advisorLabel,
+          templateKey: b.templateKey,
+          trialNumber: b.trialNumber,
+          overallFormalTrial: b.overallFormalTrial,
+          pumps: b.pumps,
+          explosionPoint: b.explosionPoint,
+          exploded: true,
+          collected: false,
+          points: -penalty,
+          durationMs: Math.max(100, Date.now() - b.startedAt)
+        };
+        getPhaseTrials(b.phase).push(record);
+        saveSessionState();
+        renderApp();
+      } else {
+        playPumpSound(b.pumps);
+        saveSessionState();
+        updateBalloon(b);
+      }
+    }
+
+    function handleCollectBalloon() {
+      const b = state.currentBalloon;
+      if (!b || b.exploded || b.collected || b.pumps <= 0 || state.taskOverlay) return;
+
+      b.collected = true;
+      const earned = b.pumps * getPhaseMechanics(b.phase).pointsPerPump;
+      b.earnedPoints = earned;
+      playCollectSound();
+
+      const record = {
+        phase: b.phase,
+        source: b.source,
+        reliability: b.reliability,
+        advisorLabel: b.advisorLabel,
+        templateKey: b.templateKey,
+        trialNumber: b.trialNumber,
+        overallFormalTrial: b.overallFormalTrial,
+        pumps: b.pumps,
+        explosionPoint: b.explosionPoint,
+        exploded: false,
+        collected: true,
+        points: earned,
+        durationMs: Math.max(100, Date.now() - b.startedAt)
+      };
+      getPhaseTrials(b.phase).push(record);
+      saveSessionState();
+      renderApp();
+    }
+
+
+    function avgArr(arr) {
+      const nums = arr.filter(v => typeof v === "number" && Number.isFinite(v));
+      if (nums.length === 0) return null;
+      return Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3));
+    }
+
+    function computePhaseStats(trials, expectedSource, expectedRel, mc) {
+      const unexp = trials.filter(tr => !tr.exploded);
+      const exp = trials.filter(tr => tr.exploded);
+      const b1Unexp = trials.filter(tr => tr.trialNumber <= 10 && !tr.exploded);
+      const b2Unexp = trials.filter(tr => tr.trialNumber > 10 && !tr.exploded);
+      const aap = avgArr(unexp.map(tr => tr.pumps));
+      const aapB1 = avgArr(b1Unexp.map(tr => tr.pumps));
+      const aapB2 = avgArr(b2Unexp.map(tr => tr.pumps));
+      const totalPoints = trials.reduce((sum, tr) => Math.max(0, sum + (Number(tr.points) || 0)), 0);
+
+      const expectedQ1 = expectedSource === "human" ? 0 : 1;
+      const expectedQ2 = expectedRel === "high" ? 0 : 1;
+      const mcSourceOk = mc && mc.q1 === expectedQ1;
+      const mcRelOk = mc && mc.q2 === expectedQ2;
+      const mcDirOk = mc && mc.q3 === 0;
+      const mcPassed = Boolean(mcSourceOk && mcRelOk && mcDirOk);
+
+      return {
+        aap,
+        aapB1,
+        aapB2,
+        explosions: exp.length,
+        unexploded: unexp.length,
+        totalPoints,
+        mcSourceOk,
+        mcRelOk,
+        mcDirOk,
+        mcPassed
+      };
+    }
+
+    function computeAllMetrics(rec) {
+      const cfg = getGroupCfg(rec.groupCode);
+      // RPS reverse-scored items: indices 0, 1, 2, 4 -> (10 - raw)
+      const revIdx = new Set([0, 1, 2, 4]);
+      const rpsScored = (rec.rps || []).map((v, idx) => {
+        if (typeof v !== "number") return null;
+        return revIdx.has(idx) ? (10 - v) : v;
+      });
+      const rpsMean = avgArr(rpsScored);
+
+      const baseHumanMean = avgArr(rec.baseTrustHuman || []);
+      const baseAiMean = avgArr(rec.baseTrustAi || []);
+      const baseAiMinusHuman = (baseAiMean !== null && baseHumanMean !== null)
+        ? Number((baseAiMean - baseHumanMean).toFixed(3))
+        : null;
+
+      // AI Attitude: items 2 & 3 are negatively worded -> reverse score (8 - v)
+      const aiAttScored = (rec.aiAttitude || []).map((v, idx) => {
+        if (typeof v !== "number") return null;
+        return (idx === 2 || idx === 3) ? (8 - v) : v;
+      });
+      const aiAttMean = avgArr(aiAttScored);
+      const lossSensMean = avgArr(rec.lossSens || []);
+
+      const t1TrustMean = avgArr(rec.t1?.trust || []);
+      const t2TrustMean = avgArr(rec.t2?.trust || []);
+
+      const t1Stats = computePhaseStats(rec.t1?.trials || [], cfg.source, cfg.t1Rel, rec.t1?.mc);
+      const t2Stats = computePhaseStats(rec.t2?.trials || [], cfg.source, cfg.t2Rel, rec.t2?.mc);
+
+      const highRelTrust = cfg.t1Rel === "high" ? t1TrustMean : t2TrustMean;
+      const lowRelTrust = cfg.t1Rel === "low" ? t1TrustMean : t2TrustMean;
+      const trustDiffHighMinusLow = (highRelTrust !== null && lowRelTrust !== null)
+        ? Number((highRelTrust - lowRelTrust).toFixed(3))
+        : null;
+
+      const highRelAap = cfg.t1Rel === "high" ? t1Stats.aap : t2Stats.aap;
+      const lowRelAap = cfg.t1Rel === "low" ? t1Stats.aap : t2Stats.aap;
+      const aapDiffHighMinusLow = (highRelAap !== null && lowRelAap !== null)
+        ? Number((highRelAap - lowRelAap).toFixed(3))
+        : null;
+
+      const combinedPoints = t1Stats.totalPoints + t2Stats.totalPoints;
+
+      let finalPrefRel = rec.finalPref || "";
+      if (rec.finalPref === "advisor_a") finalPrefRel = cfg.t1Rel === "high" ? "prefer_high" : "prefer_low";
+      else if (rec.finalPref === "advisor_b") finalPrefRel = cfg.t2Rel === "high" ? "prefer_high" : "prefer_low";
+
+      return {
+        rpsScored,
+        rpsMean,
+        baseHumanMean,
+        baseAiMean,
+        baseAiMinusHuman,
+        aiAttScored,
+        aiAttMean,
+        lossSensMean,
+        t1TrustMean,
+        t2TrustMean,
+        highRelTrust,
+        lowRelTrust,
+        trustDiffHighMinusLow,
+        t1Stats,
+        t2Stats,
+        highRelAap,
+        lowRelAap,
+        aapDiffHighMinusLow,
+        combinedPoints,
+        finalPrefRel,
+        bothMcPassed: Boolean(t1Stats.mcPassed && t2Stats.mcPassed)
+      };
+    }
+
+    function buildFinalRecord() {
+      const cfg = getGroupCfg();
+      const nowIso = state.submittedAt || new Date().toISOString();
+      const totalDurationSec = Math.max(1, Math.round((Date.parse(nowIso) - state.startedAt) / 1000));
+
+      const rec = {
+        participantId: state.participantId,
+        sessionNumber: state.sessionNumber,
+        receiptCode: state.receiptCode,
+        submittedAt: nowIso,
+        arrivedAt: state.arrivedAt,
+        lang: state.submissionLang||state.lang,
+        groupCode: cfg.code,
+        sourceFactor: cfg.source,
+        orderFactor: cfg.order,
+        t1Rel: cfg.t1Rel,
+        t2Rel: cfg.t2Rel,
+        totalDurationSec,
+        demographics: { ...state.demographics },
+        rps: [...state.rps],
+        baseTrustHuman: [...state.baseTrustHuman],
+        baseTrustAi: [...state.baseTrustAi],
+        aiAttitude: [...state.aiAttitude],
+        lossSens: [...state.lossSens],
+        practiceTrials: [...state.practiceTrials],
+        t1: {
+          reliability: cfg.t1Rel,
+          templateKey: "A",
+          stimulusViewMs: state.t1StimulusViewMs,
+          trust: [...state.t1Trust],
+          postEval: { ...state.t1PostEval },
+          mc: { ...state.t1Mc },
+          trials: [...state.t1Trials]
+        },
+        t2: {
+          reliability: cfg.t2Rel,
+          templateKey: "B",
+          stimulusViewMs: state.t2StimulusViewMs,
+          trust: [...state.t2Trust],
+          postEval: { ...state.t2PostEval },
+          mc: { ...state.t2Mc },
+          trials: [...state.t2Trials]
+        },
+        finalPref: state.finalPref || "",
+        finalReason: (state.finalReason || "").trim(),
+        finalGuess: (state.finalGuess || "").trim()
+      };
+      rec.metrics = computeAllMetrics(rec);
+      return rec;
+    }
+
+    function buildSummaryPairs(rec) {
+      const cfg = getGroupCfg(rec.groupCode);
+      const m = rec.metrics || computeAllMetrics(rec);
+      const hre = cfg.t1Rel === "high" ? (rec.t1.postEval || {}) : (rec.t2.postEval || {});
+      const lre = cfg.t1Rel === "low" ? (rec.t1.postEval || {}) : (rec.t2.postEval || {});
+
+      return [
+        ["participant_id", rec.participantId],
+        ["session_number", rec.sessionNumber || "1"],
+        ["receipt_code", rec.receiptCode],
+        ["submitted_at", rec.submittedAt],
+        ["language", rec.lang],
+        ["group_code", rec.groupCode],
+        ["source_factor", cfg.source],
+        ["order_factor", cfg.order],
+        ["t1_reliability", cfg.t1Rel],
+        ["t2_reliability", cfg.t2Rel],
+        ["total_duration_sec", rec.totalDurationSec],
+        ["age", rec.demographics.age ?? ""],
+        ["gender", rec.demographics.gender ?? ""],
+        ["education_role", rec.demographics.education ?? ""],
+        ["ai_use_frequency", rec.demographics.aiFreq ?? ""],
+        ["prior_bart_experience", rec.demographics.priorBart ?? ""],
+        ["rps_1_r", m.rpsScored[0] ?? ""],
+        ["rps_2_r", m.rpsScored[1] ?? ""],
+        ["rps_3_r", m.rpsScored[2] ?? ""],
+        ["rps_4", m.rpsScored[3] ?? ""],
+        ["rps_5_r", m.rpsScored[4] ?? ""],
+        ["rps_6", m.rpsScored[5] ?? ""],
+        ["rps_7", m.rpsScored[6] ?? ""],
+        ["rps_mean", m.rpsMean ?? ""],
+        ["base_trust_human_1", rec.baseTrustHuman[0] ?? ""],
+        ["base_trust_human_2", rec.baseTrustHuman[1] ?? ""],
+        ["base_trust_human_3", rec.baseTrustHuman[2] ?? ""],
+        ["base_trust_human_mean", m.baseHumanMean ?? ""],
+        ["base_trust_ai_1", rec.baseTrustAi[0] ?? ""],
+        ["base_trust_ai_2", rec.baseTrustAi[1] ?? ""],
+        ["base_trust_ai_3", rec.baseTrustAi[2] ?? ""],
+        ["base_trust_ai_mean", m.baseAiMean ?? ""],
+        ["base_trust_ai_minus_human", m.baseAiMinusHuman ?? ""],
+        ["ai_att_1", rec.aiAttitude[0] ?? ""],
+        ["ai_att_2", rec.aiAttitude[1] ?? ""],
+        ["ai_att_3_r", m.aiAttScored[2] ?? ""],
+        ["ai_att_4_r", m.aiAttScored[3] ?? ""],
+        ["ai_att_mean", m.aiAttMean ?? ""],
+        ["loss_sens_1", rec.lossSens[0] ?? ""],
+        ["loss_sens_2", rec.lossSens[1] ?? ""],
+        ["loss_sens_3", rec.lossSens[2] ?? ""],
+        ["loss_sens_mean", m.lossSensMean ?? ""],
+        ["t1_stim_view_ms", rec.t1.stimulusViewMs ?? 0],
+        ["t1_trust_1", rec.t1.trust[0] ?? ""],
+        ["t1_trust_2", rec.t1.trust[1] ?? ""],
+        ["t1_trust_3", rec.t1.trust[2] ?? ""],
+        ["t1_trust_4", rec.t1.trust[3] ?? ""],
+        ["t1_trust_5", rec.t1.trust[4] ?? ""],
+        ["t1_trust_mean", m.t1TrustMean ?? ""],
+        ["t1_aap", m.t1Stats.aap ?? ""],
+        ["t1_aap_b1_1to10", m.t1Stats.aapB1 ?? ""],
+        ["t1_aap_b2_11to20", m.t1Stats.aapB2 ?? ""],
+        ["t1_explosions", m.t1Stats.explosions],
+        ["t1_unexploded", m.t1Stats.unexploded],
+        ["t1_points", m.t1Stats.totalPoints],
+        ["t2_stim_view_ms", rec.t2.stimulusViewMs ?? 0],
+        ["t2_trust_1", rec.t2.trust[0] ?? ""],
+        ["t2_trust_2", rec.t2.trust[1] ?? ""],
+        ["t2_trust_3", rec.t2.trust[2] ?? ""],
+        ["t2_trust_4", rec.t2.trust[3] ?? ""],
+        ["t2_trust_5", rec.t2.trust[4] ?? ""],
+        ["t2_trust_mean", m.t2TrustMean ?? ""],
+        ["t2_aap", m.t2Stats.aap ?? ""],
+        ["t2_aap_b1_1to10", m.t2Stats.aapB1 ?? ""],
+        ["t2_aap_b2_11to20", m.t2Stats.aapB2 ?? ""],
+        ["t2_explosions", m.t2Stats.explosions],
+        ["t2_unexploded", m.t2Stats.unexploded],
+        ["t2_points", m.t2Stats.totalPoints],
+        ["high_rel_trust", m.highRelTrust ?? ""],
+        ["low_rel_trust", m.lowRelTrust ?? ""],
+        ["trust_diff_high_minus_low", m.trustDiffHighMinusLow ?? ""],
+        ["high_rel_aap", m.highRelAap ?? ""],
+        ["low_rel_aap", m.lowRelAap ?? ""],
+        ["aap_diff_high_minus_low", m.aapDiffHighMinusLow ?? ""],
+        ["high_rel_points", cfg.t1Rel === "high" ? m.t1Stats.totalPoints : m.t2Stats.totalPoints],
+        ["low_rel_points", cfg.t1Rel === "low" ? m.t1Stats.totalPoints : m.t2Stats.totalPoints],
+        ["high_rel_explosions", cfg.t1Rel === "high" ? m.t1Stats.explosions : m.t2Stats.explosions],
+        ["low_rel_explosions", cfg.t1Rel === "low" ? m.t1Stats.explosions : m.t2Stats.explosions],
+        ["high_rel_reliance", hre.reliance ?? ""],
+        ["high_rel_risk", hre.risk ?? ""],
+        ["high_rel_confidence", hre.confidence ?? ""],
+        ["high_rel_satisfaction", hre.satisfaction ?? ""],
+        ["low_rel_reliance", lre.reliance ?? ""],
+        ["low_rel_risk", lre.risk ?? ""],
+        ["low_rel_confidence", lre.confidence ?? ""],
+        ["low_rel_satisfaction", lre.satisfaction ?? ""],
+        ["t1_mc_q1", rec.t1.mc.q1 ?? ""],
+        ["t1_mc_q2", rec.t1.mc.q2 ?? ""],
+        ["t1_mc_q3", rec.t1.mc.q3 ?? ""],
+        ["t1_mc_source_ok", m.t1Stats.mcSourceOk ? 1 : 0],
+        ["t1_mc_rel_ok", m.t1Stats.mcRelOk ? 1 : 0],
+        ["t1_mc_dir_ok", m.t1Stats.mcDirOk ? 1 : 0],
+        ["t2_mc_q1", rec.t2.mc.q1 ?? ""],
+        ["t2_mc_q2", rec.t2.mc.q2 ?? ""],
+        ["t2_mc_q3", rec.t2.mc.q3 ?? ""],
+        ["t2_mc_source_ok", m.t2Stats.mcSourceOk ? 1 : 0],
+        ["t2_mc_rel_ok", m.t2Stats.mcRelOk ? 1 : 0],
+        ["t2_mc_dir_ok", m.t2Stats.mcDirOk ? 1 : 0],
+        ["both_mc_passed", m.bothMcPassed ? 1 : 0],
+        ["combined_points", m.combinedPoints],
+        ["final_pref_raw", rec.finalPref ?? ""],
+        ["final_pref_rel", m.finalPrefRel ?? ""],
+        ["final_reason", rec.finalReason ?? ""],
+        ["final_guess", rec.finalGuess ?? ""],
+        ["arrived_at", rec.arrivedAt ?? ""],
+        ...normalizedScores(rec)
+
+      ];
+    }
+
+    const TRIAL_CSV_HEADERS = [
+      "participant_id", "session_number", "language", "group_code", "source_factor", "order_factor",
+      "phase", "advisor_label", "reliability", "template_key",
+      "trial_number", "overall_formal_trial", "pumps", "explosion_point",
+      "exploded", "collected", "points_earned", "duration_ms", "receipt_code"
+    ];
+
+    function buildTrialRowsForRecord(rec, practice = false) {
+      const cfg = getGroupCfg(rec.groupCode);
+      const all = practice ? (rec.practiceTrials || []) : [
+        ...(rec.t1?.trials || []),
+        ...(rec.t2?.trials || [])
+      ];
+      return all.map(tr => [
+        rec.participantId, rec.sessionNumber || "1", rec.lang, rec.groupCode, practice ? "practice" : cfg.source, practice ? "" : cfg.order,
+        tr.phase, tr.advisorLabel || "", tr.reliability || "", tr.templateKey || "",
+        tr.trialNumber, tr.overallFormalTrial ?? 0, tr.pumps, tr.explosionPoint,
+        tr.exploded ? 1 : 0, tr.collected ? 1 : 0, tr.points, tr.durationMs, rec.receiptCode
+      ]);
+    }
+
+
+const ICONS={"Balloon":"<path d=\"M12 16v1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v1\"/><path d=\"M12 6a2 2 0 0 1 2 2\"/><path d=\"M18 8c0 4-3.5 8-6 8s-6-4-6-8a6 6 0 0 1 12 0\"/>","LockKeyhole":"<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect x=\"3\" y=\"10\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 10 0v3\"/>","LockKeyholeOpen":"<circle cx=\"12\" cy=\"16\" r=\"1\"/><rect width=\"18\" height=\"12\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M7 10V7a5 5 0 0 1 9.33-2.5\"/>","Volume2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>","VolumeX":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\"/><line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","UserRound":"<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>","UserRoundCheck":"<path d=\"M2 21a8 8 0 0 1 13.292-6\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"m16 19 2 2 4-4\"/>","UsersRound":"<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>","ShieldCheck":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","FileCheck2":"<path d=\"M10.5 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v6\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m14 20 2 2 4-4\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>","Timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","BookOpen":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","UserRoundCog":"<path d=\"m14.305 19.53.923-.382\"/><path d=\"m15.228 16.852-.923-.383\"/><path d=\"m16.852 15.228-.383-.923\"/><path d=\"m16.852 20.772-.383.924\"/><path d=\"m19.148 15.228.383-.923\"/><path d=\"m19.53 21.696-.382-.924\"/><path d=\"M2 21a8 8 0 0 1 10.434-7.62\"/><path d=\"m20.772 16.852.924-.383\"/><path d=\"m20.772 19.148.924.383\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><circle cx=\"18\" cy=\"18\" r=\"3\"/>","Fingerprint":"<path d=\"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4\"/><path d=\"M14 13.12c0 2.38 0 6.38-1 8.88\"/><path d=\"M17.29 21.02c.12-.6.43-2.3.5-3.02\"/><path d=\"M2 12a10 10 0 0 1 18-6\"/><path d=\"M2 16h.01\"/><path d=\"M21.8 16c.2-2 .131-5.354 0-6\"/><path d=\"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2\"/><path d=\"M8.65 22c.21-.66.45-1.32.57-2\"/><path d=\"M9 6.8a6 6 0 0 1 9 5.2v2\"/>","Cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>","CloudCheck":"<path d=\"m17 15-5.5 5.5L9 18\"/><path d=\"M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327\"/>","CloudOff":"<path d=\"M10.94 5.274A7 7 0 0 1 15.71 10h1.79a4.5 4.5 0 0 1 4.222 6.057\"/><path d=\"M18.796 18.81A4.5 4.5 0 0 1 17.5 19H9A7 7 0 0 1 5.79 5.78\"/><path d=\"m2 2 20 20\"/>","Database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","FileSpreadsheet":"<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","CircleAlert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","HeartHandshake":"<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>","Wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","Bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","Star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","Link2":"<path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","CheckCircle2":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","ClipboardCheck":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"m9 14 2 2 4-4\"/>","Info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","ArrowUpFromLine":"<path d=\"m18 9-6-6-6 6\"/><path d=\"M12 3v14\"/><path d=\"M5 21h14\"/>","Gauge":"<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","Coins":"<path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\"/><path d=\"M15 6h1v4\"/><path d=\"m6.134 14.768.866-.5 2 3.464\"/><circle cx=\"16\" cy=\"8\" r=\"6\"/>","CircleDollarSign":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\"/><path d=\"M12 18V6\"/>","MousePointerClick":"<path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/>","TriangleAlert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>","Target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","ListChecks":"<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","ArrowLeft":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","ArrowRightLeft":"<path d=\"m16 3 4 4-4 4\"/><path d=\"M20 7H4\"/><path d=\"m8 21-4-4 4-4\"/><path d=\"M4 17h16\"/>","Keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","Settings2":"<path d=\"M14 17H5\"/><path d=\"M19 7h-9\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","ClipboardList":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","CloudUpload":"<path d=\"M12 13v8\"/><path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\"/><path d=\"m8 17 4-4 4 4\"/>","Lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","KeyRound":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>","EyeOff":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>","ScrollText":"<path d=\"M15 12h-5\"/><path d=\"M15 8h-5\"/><path d=\"M19 17V5a2 2 0 0 0-2-2H4\"/><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"/>","Save":"<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"/><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"/><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"/>","BadgeCheck":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\"/><path d=\"m9 12 2 2 4-4\"/>","ChartNoAxesColumn":"<path d=\"M5 21v-6\"/><path d=\"M12 21V3\"/><path d=\"M19 21V9\"/>","Table2":"<path d=\"M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18\"/>","TableProperties":"<path d=\"M15 3v18\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M21 9H3\"/><path d=\"M21 15H3\"/>","ExternalLink":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","ListFilter":"<path d=\"M2 5h20\"/><path d=\"M6 12h12\"/><path d=\"M9 19h6\"/>","ListRestart":"<path d=\"M21 5H3\"/><path d=\"M7 12H3\"/><path d=\"M7 19H3\"/><path d=\"M12 18a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L11 14\"/><path d=\"M11 10v4h4\"/>","IdCard":"<path d=\"M16 10h2\"/><path d=\"M16 14h2\"/><path d=\"M6.17 15a3 3 0 0 1 5.66 0\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","Unplug":"<path d=\"m19 5 3-3\"/><path d=\"m2 22 3-3\"/><path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z\"/>","ShieldAlert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/>"};
+const PANEL_DIGEST='0f128583f6fa2767420fa2ce87a0da0b7c0ddc4472fdb76c1ba7eb0b797049ef';
+// Panel strings are independent of the original treatment dictionary.
+const ui={
+  studyId:["研究编号","Study ID","ID kajian"], visit:["到场场次","Visit","Lawatan"],
+  v1:["第一次","Visit 1","Lawatan 1"], v2:["第二次","Visit 2","Lawatan 2"],
+  group:["实验组别","Experimental group","Kumpulan eksperimen"],
+  groupNote:["按线下抽签结果选择本场组别。","Select the group drawn for this visit.","Pilih kumpulan mengikut cabutan bagi lawatan ini."],
+  human:["人类顾问","Human advisor","Penasihat manusia"],ai:["AI 系统","AI system","Sistem AI"],
+  high:["高可靠","High","Tinggi"],low:["低可靠","Low","Rendah"],
+  lockTitle:["主试验证","Experimenter access","Akses penguji"],
+  lockDesc:["请输入访问密码以管理本场实验和数据。","Enter the passcode to manage this visit and its data.","Masukkan kata laluan untuk mengurus lawatan dan data."],
+  pass:["访问密码","Passcode","Kata laluan"],unlock:["解锁面板","Unlock panel","Buka panel"],
+  badPass:["密码不正确，请重试。","Incorrect passcode. Try again.","Kata laluan salah. Cuba lagi."],
+  close:["关闭","Close","Tutup"], confirm:["确认","Confirm","Sahkan"],cancel:["取消","Cancel","Batal"],
+  setup:["本场设置","Session setup","Tetapan sesi"],sheets:["云端提交","Cloud sync","Awan"],data:["本地数据","Local data","Data tempatan"],
+  go:["保存并锁定","Save & lock","Simpan dan kunci"],relock:["锁定面板","Lock panel","Kunci panel"],
+  locked:["本场已开始，研究编号、场次和组别已锁定。","This visit is in progress. ID, visit and group are locked.","Sesi telah bermula. ID, lawatan dan kumpulan dikunci."],
+  sequence:["本场顺序","Phase order","Urutan fasa"],p1:["第一阶段","Phase 1","Fasa 1"],p2:["第二阶段","Phase 2","Fasa 2"],
+  pickGroup:["请选择本场组别。","Select the group for this visit.","Pilih kumpulan untuk lawatan ini."],
+  badID:["请使用 1–40 位字母或数字，可在中间加入短横线或下划线。","Use 1–40 letters or digits. Hyphens and underscores are allowed after the first character.","Gunakan 1–40 huruf atau angka. Sengkang dan garis bawah dibenarkan selepas aksara pertama."],
+  setupNeeded:["请先由主试在面板中确认研究编号、场次和组别。","Ask the experimenter to confirm the study ID, visit and group first.","Minta penguji mengesahkan ID kajian, lawatan dan kumpulan dahulu."],
+  waiting:["等待主试设置","Awaiting setup","Menunggu tetapan"],ready:["已就绪","Ready","Sedia"],
+  statusSaved:["本场设置已保存，面板已锁定。","Settings saved. Panel locked.","Tetapan disimpan. Panel dikunci."],
+  soundOn:["音效已开启","Sound on","Bunyi dihidupkan"], soundOff:["音效已关闭","Sound off","Bunyi dimatikan"],
+  local:["本地模式","Local mode","Mod tempatan"],connected:["云端已连接","Connected","Disambungkan"], configured:["已配置","Configured","Dikonfigurasi"],offline:["连接未确认","Connection unconfirmed","Sambungan belum disahkan"],
+  endpoint:["Web 应用链接","Web app URL","URL apl web"],endpointHelp:["粘贴以 /exec 结尾的 Apps Script 部署链接，留空使用本地模式。","Paste the Apps Script deployment URL ending in /exec. Leave blank for local mode.","Tampal URL pelaksanaan Apps Script yang berakhir dengan /exec. Kosongkan untuk mod tempatan."],
+  badUrl:["请填写 script.google.com 的 /exec 链接。普通表格链接和 /dev 测试链接无法提交。","Use a script.google.com /exec link. A spreadsheet or /dev link cannot receive submissions.","Gunakan pautan /exec di script.google.com. Pautan hamparan dan /dev tidak sesuai."],
+  test:["测试连接","Test connection","Uji sambungan"],testing:["连接中…","Connecting…","Menyambung…"],
+  good:["连接成功，后台已就绪。","Connection verified. The service is ready.","Sambungan berjaya. Perkhidmatan sedia."],
+  failed:["未获后台确认。请检查网络、部署权限和链接。","No confirmation. Check your network, deployment access and URL.","Tiada pengesahan. Semak rangkaian, kebenaran dan URL."],
+  mismatch:["此接口未确认支持分表，请使用下方配套脚本。","The service has not confirmed separate tables. Use the script below.","Pelayan belum mengesahkan jadual berasingan. Gunakan skrip di bawah."],
+  saveURL:["保存链接","Save URL","Simpan URL"],savedURL:["已保存到本机浏览器。","Saved in this browser.","Disimpan dalam pelayar ini."],
+  help:["首次设置与后台代码","First-time setup & backend code","Persediaan awal dan kod pelayan"],
+  help1:["新建一份私有 Google 表格，从「扩展程序」打开 Apps Script。用下方代码替换默认脚本并保存。","Create a private Google Sheet. Open Extensions → Apps Script. Replace the default script with the code below and save.","Cipta Google Sheet peribadi. Buka Extensions → Apps Script. Gantikan skrip asal dengan kod di bawah dan simpan."],
+  help2:["在脚本编辑器里选择 setup 并运行一次，授权写入此表。它会创建 Visits、Trials 和 Practice。","Run setup once in the editor and authorise access. It creates Visits, Trials and Practice.","Jalankan setup sekali dalam editor dan benarkan akses. Visits, Trials dan Practice akan dicipta."],
+  help3:["选择「部署」→「新建部署」→「Web 应用」。用自己的身份执行。若使用免登录实验设备，访问权限选「任何人」。表格本身保持私有。","Deploy → New deployment → Web app. Execute as yourself. For devices without Google sign-in, allow Anyone. Keep the spreadsheet private.","Deploy → New deployment → Web app. Jalankan sebagai diri sendiri. Untuk peranti tanpa log masuk Google, pilih Anyone. Kekalkan hamparan peribadi."],
+  help4:["复制部署链接，粘贴到上方并测试、保存。每台实验设备都填同一条链接。持有链接者可以提交，请仅提供给主试。","Paste the deployment link above, test it and save. Use the same link on each device. Anyone with this URL can submit. Share it only with experimenters.","Tampal pautan di atas, uji dan simpan. Gunakan pautan yang sama pada setiap peranti. Pemegang pautan boleh menghantar data. Kongsi hanya dengan penguji."],
+  copy:["复制后台代码","Copy script","Salin skrip"],copied:["后台代码已复制。","Script copied.","Skrip disalin."],
+  manualCopy:["请复制所选代码。","Copy the selected code.","Salin kod yang dipilih."],download:["下载","Download","Muat turun"],
+  summary:["场次汇总","Visit summary","Ringkasan lawatan"],formal:["正式试次","Formal trials","Percubaan rasmi"],practice:["练习试次","Practice trials","Percubaan latihan"],
+  localRows:["本机完成记录","Completed visits on this device","Lawatan selesai di peranti ini"],pending:["待确认上传","Awaiting confirmation","Menunggu pengesahan"],
+  retry:["重新提交","Retry upload","Hantar semula"],clear:["清除本机记录","Clear local records","Padam rekod tempatan"],
+  clearAsk:["清除本机全部完成记录？此操作不可撤销。","Clear all completed visits on this device? This cannot be undone.","Padam semua lawatan selesai di sini? Tindakan ini tidak dapat dibatalkan."],
+  reset:["下一位参与者","Next participant","Peserta seterusnya"], newAsk:["结束本场并清空当前进度？未提交的作答将丢失。","End this visit and clear progress? Unsubmitted answers will be lost.","Tamatkan lawatan dan padam kemajuan? Jawapan yang belum dihantar akan hilang."],
+  missing:["请完成所有标注的题目。","Please answer all highlighted items.","Sila jawab semua soalan yang ditandakan."],
+  recall:["锁定回忆答案并继续","Lock recall answers & continue","Kunci jawapan ingatan dan teruskan"],
+  pause:["计时已暂停","Timer paused","Pemasa dijeda"],
+  blocked:["浏览器存储不可用，请直接在普通浏览器窗口中打开文件。","Storage unavailable. Open the file in a regular browser window.","Storan tidak tersedia. Buka fail dalam tetingkap pelayar biasa."],
+  quota:["本机保存失败，请保持页面打开并导出备份。","Local save failed. Keep this page open and download a backup.","Gagal menyimpan. Jangan tutup halaman. Muat turun sandaran."],
+  locallySaved:["数据已保存在本机，尚无云端回执。","Saved locally. No cloud confirmation yet.","Disimpan pada peranti. Belum ada pengesahan awan."],
+  conflict:["该编号和场次已有另一份提交。原记录未被覆盖，请联系主试核查。","Another submission exists for this ID and visit. It was not changed. Contact the experimenter.","Rekod lain sudah ada untuk ID dan lawatan ini. Rekod asal kekal. Hubungi penguji."],
+  retryHelp:["请先在云端提交页保存链接。","Save the web app URL in Cloud sync first.","Simpan URL apl web dalam tab Awan dahulu."],
+  noErase:["尚有未确认上传的数据，请先导出备份。","Unconfirmed uploads remain. Export backups first.","Terdapat muat naik belum disahkan. Eksport sandaran dahulu."],
+  sent:["云端已确认接收。","Cloud receipt confirmed.","Penerimaan disahkan."],
+  submitted:["已提交","Submitted","Dihantar"],
+  pendingLink:["新链接未保存。请先保存链接，再提交数据。","Save the changed URL before submitting.","Simpan URL yang diubah sebelum menghantar data."]
+};
+const languages=['zh','en','ms'];
+const u=(key)=>ui[key][languages.indexOf(state.lang)];
+const t=()=>I18N[state.lang];
+
+
+
+const $=id=>document.getElementById(id);
+const e=escHtml;
+const main=$('stage-container'), modal=$('exp-modal'), panel=$('exp-modal-content');
+const SESSION_STATE_KEY='bart24.session',URL_KEY='bart24.endpoint',REC_PREFIX='bart24.record.';
+const getGroupCfg=(g=state.groupCode)=>GROUP_CONFIGS[g];
+let audioCtx=null, lastPumpTs=0,toastTimer=null;
+const icon=(name,size=19,style='')=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.85" aria-hidden="true" class="ico ${style}">${ICONS[name]}</svg>`;
+const clean=(s)=>e(s.replace(/^[^A-Za-z0-9\p{Script=Han}]+(?=\s)/u,'').trim().replace(/\s*→$/,''));
+const button=(act,label,s='btn',ico='',extra='')=>`<button type="button" data-act="${act}" class="${s}" ${extra}>${ico?icon(ico):''}${label}</button>`;
+const next=(act,label,extra='')=>button(act,clean(label)+icon('ArrowRight',20),'btn primary proceed','',extra);
+const blockTitle=(badge,title,desc='',symbol='ClipboardList')=>`<div class="heading"><span class="eyebrow">${icon(symbol,16)}${e(badge)}</span><h2>${e(title)}</h2>${desc?`<p>${e(desc)}</p>`:''}</div>`;
+const answer=(act,val,label,active,extra='')=>button(act,`<i></i><span>${label}</span>`,'answer','',`data-val="${e(val)}" aria-pressed="${!!active}" ${extra}`);
+const stripNumber=s=>s.replace(/^([一二三]、|\d+\.\s*)/,'');
+const content=(s,cls='')=>`<div class="sheet ${cls}">${s}</div>`;
+const defaultLang=()=>{const q=new URLSearchParams(location.search).get('lang');return languages.includes(q)?q:'zh'};
+function storageTest(store){
+  try{const k='bart24.probe';window[store].setItem(k,k);window[store].removeItem(k);return true}catch{return false}
+}
+let sessionOK=storageTest('sessionStorage'),localOK=storageTest('localStorage');
+function loadInitialState(){
+  try{
+    const s=JSON.parse(sessionStorage.getItem(SESSION_STATE_KEY));
+    if(s && languages.includes(s.lang) && Number.isInteger(s.stage) && s.stage>=1 && s.stage<=11 && (s.stage===1||ALL_GROUPS.includes(s.groupCode))){
+      if(s.cloudUploadStatus==='uploading')s.cloudUploadStatus='failed';
+      return s;
+    }
+  }catch{}
+  return {...createInitialState(),lang:defaultLang()};
+}
+let state=loadInitialState();
+let warned=false;
+function saveSessionState(){
+  try{sessionStorage.setItem(SESSION_STATE_KEY,JSON.stringify(state));sessionOK=true}
+  catch{sessionOK=false;if(!warned){warned=true;showToast(u('blocked'))}}
+}
+function showToast(msg){
+ const box=$('toast');box.hidden=false;box.textContent=msg;clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{box.hidden=true},3700);
+}
+function langPicker(){
+ return `<div class="seg lang" role="group" aria-label="Language">${['zh','en','ms'].map((l,i)=>button('lang',['中文','EN','BM'][i],'','',`lang="${l}" data-val="${l}" aria-pressed="${l===state.lang}"`)).join('')}</div>`;
+}
+function changeLanguage(lang){
+ if(!languages.includes(lang) || lang===state.lang)return;
+ $('toast').hidden=true;
+ state.lang=lang;saveSessionState();renderApp();
+ if(modal.open)renderPanel();
+}
+function toggleSound(){
+ state.soundEnabled=!state.soundEnabled;saveSessionState();updateHeaderAndFooter();
+ if(state.soundEnabled)playCollectSound();
+}
+function updateHeaderAndFooter(){
+ const d=t(),snd=u(state.soundEnabled?'soundOn':'soundOff');
+ document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;
+ document.title=d.appTitle;
+ $('nav-title').textContent=d.appTitle.replace(/ *\(BART\)/,'');
+ $('stage-progress-bar').style.width=100*state.stage/TOTAL_STAGES+'%';
+ $('tools').innerHTML=button('sound',icon(state.soundEnabled?'Volume2':'VolumeX',19),'iconbtn','',`id="btn-sound-toggle" title="${snd}" aria-label="${snd}"`)+langPicker()+button('admin',`<span>${d.expBtnLabel}</span>`,'btn minor','LockKeyhole',`id="btn-open-exp" aria-label="${d.expBtnLabel}"`);
+ const cloud=cloudState();
+ $('footer').innerHTML=`<span class="foot-status ${cloud}">${icon(cloud==='connected'?'CloudCheck':cloud==='offline'?'CloudOff':cloud==='local'?'Database':'Cloud',16)}${u(cloud)}</span>
+ <span>${state.participantId?`<bdi>${e(state.participantId)}</bdi>　·　${u('v'+state.sessionNumber)}　·　`:''}${d.stageProgress(state.stage,TOTAL_STAGES)}</span>`;
+}
+function advance(stage){
+ $('toast').hidden=true; state.stage=stage; saveSessionState();renderApp();window.scrollTo(0,0);
+}
+function resetFreshExperiment(){
+ if(busy.size)return;
+ const {lang,soundEnabled}=state;
+ state={...createInitialState(),lang,soundEnabled};lastPumpTs=0;
+ closePanel(); advance(1);
+}
+function renderApp(){
+ updateHeaderAndFooter();
+ const n=state.stage, p=n<8?1:2;
+ switch(n){
+   case 1: main.innerHTML=home();break;
+   case 2: main.innerHTML=baseline();break;
+   case 3: main.innerHTML=task('practice');break;
+   case 4: case 8:main.innerHTML=stimulus(p);break;
+   case 5: case 9:main.innerHTML=trust(p);break;
+   case 6: case 10:main.innerHTML=task('t'+p);break;
+   case 7: case 11:main.innerHTML=state.finalLocked?finalPage():state['t'+p+'Mc'].locked?evaluation(p):recall(p);break;
+ }
+ updateTimerUI();
+}
+
+
+
+// The local lock limits accidental access on a supervised device. No credential is sent over the network.
+let admin=null, testedURL='',testResult='';
+const validID=s=>/^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(s);
+function openPanel(){
+ if(modal.open)return;
+ admin={unlocked:false,tab:'setup',id:state.participantId,visit:state.sessionNumber,group:state.groupCode,url:endpoint,error:'',note:'',testBusy:false};
+ $('toast').hidden=true;
+ renderPanel();modal.showModal();document.body.classList.add('covered');$('exp-pass-input').focus();
+ pauseExposure();
+}
+function closePanel(){
+ admin=null;panel.innerHTML='';modal.close();document.body.classList.remove('covered');resumeExposure();
+}
+async function unlock(){
+ const a=admin,field=$('exp-pass-input');
+ if(!a||a.unlocked||!field||a.unlocking)return;
+ const key=field.value;a.unlocking=true;field.value='';
+ let good=false;
+ try{
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bart-local:'+key));
+  good=Array.from(new Uint8Array(buf),n=>n.toString(16).padStart(2,'0')).join('')===PANEL_DIGEST;
+ }catch{
+  // Offline non-secure contexts may not provide Web Crypto.
+  good=/^\d{4}$/.test(key)&&[...key].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261)===1076444563;
+ }
+ if(admin!==a)return;
+ a.unlocking=false;a.unlocked=good;a.error=good?'':'badPass';renderPanel();
+ if(!good)$('exp-pass-input').focus();
+}
+
+// Read-only experimenter preview. No participant actions or persistence.
+const previewPages=[
+[1,'home','知情同意书','Informed consent','Persetujuan termaklum'],
+[2,'baseline','背景与基础问卷','Background and baseline questionnaire','Soal selidik latar belakang dan asas'],
+[3,'practice','练习气球（3轮）','Practice balloons (3 rounds)','Belon latihan (3 pusingan)'],
+[3,'done','练习完成页','Practice completed','Latihan selesai'],
+[4,'stim','刺激说明与核查','Stimulus and comprehension check','Penerangan rangsangan dan semakan kefahaman'],
+[5,'trust','来源信任评估','Source trust assessment','Penilaian kepercayaan sumber'],
+[6,'task','正式气球任务（20轮）','Formal balloon task (20 rounds)','Tugasan belon rasmi (20 pusingan)'],
+...[5,10,15].map(n=>[6,'boost'+n,`第${n}轮后提醒`,`Reminder after round ${n}`,`Peringatan selepas pusingan ${n}`]),
+[7,'recall','信息回忆核查','Information recall check','Semakan ingatan maklumat'],
+[7,'eval','体验评估与切换','Experience assessment and transition','Penilaian pengalaman dan peralihan'],
+[8,'stim','刺激说明与核查','Stimulus and comprehension check','Penerangan rangsangan dan semakan kefahaman'],
+[9,'trust','来源信任评估','Source trust assessment','Penilaian kepercayaan sumber'],
+[10,'task','正式气球任务（20轮）','Formal balloon task (20 rounds)','Tugasan belon rasmi (20 pusingan)'],
+...[5,10,15].map(n=>[10,'boost'+n,`第${n}轮后提醒`,`Reminder after round ${n}`,`Peringatan selepas pusingan ${n}`]),
+[11,'recall','信息回忆核查','Information recall check','Semakan ingatan maklumat'],
+[11,'eval','体验评估与偏好','Experience assessment and preference','Penilaian pengalaman dan pilihan'],
+[11,'final','事后说明','Debriefing','Taklimat selepas eksperimen'],
+[11,'receipt','凭证示例','Sample receipt','Contoh resit']];
+const previewLabel=n=>`${n>3?'Phase '+(n<8?1:2)+' · ':''}Stage ${n}`;
+function previewMarkup(page,group){
+ const real=state; const [n,k]=page,p=n<8?1:2,phase='t'+p;
+ try{
+  state={...createInitialState(),lang:real.lang,stage:n,groupCode:group,manualAssigned:true,groupAssigned:true,participantId:'DEMO',receiptCode:'RC-DEMO000000',consentChecked:true};
+  let html;
+  switch(k){
+   case 'home':html=home();break;
+   case 'baseline':html=baseline();break;
+   case 'practice':startNewBalloon('practice');html=task('practice');break;
+   case 'done':state.practiceTrials=Array.from({length:3},()=>({points:0}));html=task('practice');break;
+   case 'stim':html=stimulus(p);break;
+   case 'trust':html=trust(p);break;
+   case 'task':startNewBalloon(phase);html=task(phase);break;
+   case 'recall':html=recall(p);break;
+   case 'eval':html=evaluation(p);break;
+   case 'receipt':state.dataSubmitted=true;state.localSaved=true;state.cloudUploadStatus='success';
+   case 'final':html=finalPage();break;
+   default:state.taskOverlay={phase,doneCount:Number(k.slice(5)),totalCount:20};html=booster(phase);
+  }
+  return html.replace('id="unlocked" hidden','id="unlocked"').replace('id="wait" role="timer"','id="wait" role="timer" hidden');
+ }finally{state=real}
+}
+function previewPanel(a){
+ const i=languages.indexOf(state.lang), tr=(...v)=>v[i];
+ const index=a.previewIndex||0, group=a.previewGroup||a.group||'1', page=previewPages[index];
+ const options=previewPages.map((p,j)=>`<option value="${j}" ${j===index?'selected':''}>${previewLabel(p[0])} — ${p[2+i]}</option>`).join('');
+ const doc=`<!doctype html><html lang="${state.lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${document.querySelector('style').textContent}\nbody{padding:12px}#stage-container{padding:0;width:100%;justify-content:flex-start}button,input,textarea{pointer-events:none}</style><main id="stage-container" class="wrap" inert>${previewMarkup(page,group)}</main></html>`;
+ return `<h3>${tr('实验流程预览','Experiment flow preview','Pratonton aliran eksperimen')}</h3><p class="muted">${tr('仅供教师展示，不记录或提交数据。阅读锁在预览中展开。','Read-only demonstration. No data are recorded or submitted. Reading locks are expanded for preview.','Demonstrasi baca sahaja. Tiada data direkod atau dihantar. Kunci bacaan dibuka untuk pratonton.')}</p><div class="row" style="margin:15px 0"><label class="field" style="flex:1">${tr('实验组','Group','Kumpulan')}<select id="preview-group">${ALL_GROUPS.map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select></label><label class="field" style="flex:3">${tr('预览界面','Preview screen','Skrin pratonton')}<select id="preview-page" style="width:100%">${options}</select></label></div><div class="row" style="justify-content:space-between;margin-bottom:12px">${button('previewPrev',tr('上一页','Previous','Sebelumnya'),'btn minor','',index===0?'disabled':'')}<strong>${previewLabel(page[0])}</strong>${button('previewNext',tr('下一页','Next','Seterusnya'),'btn minor','',index===previewPages.length-1?'disabled':'')}</div><iframe title="${previewLabel(page[0])}" sandbox="" srcdoc="${e(doc)}" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#f3f6fb"></iframe>`;
+}
+ panel.addEventListener('change',ev=>{if(!admin?.unlocked||admin.tab!=='flowPreview')return;if(ev.target.id==='preview-page')admin.previewIndex=Number(ev.target.value);else if(ev.target.id==='preview-group')admin.previewGroup=ev.target.value;else return;renderPanel()});
+
+function renderPanel(){
+ if(!admin)return;
+ const a=admin,locked=!a.unlocked,body=$('panel-scroll');
+ const offset=body?body.scrollTop:0;
+ modal.className=locked?'unlock':'';
+ const head=`<div class="panelhead"><div class="dlg-title"><span class="symbol">${icon(locked?'LockKeyhole':'SlidersHorizontal',21)}</span><h2 id="dlg-title">${locked?u('lockTitle'):t().expBtnLabel}</h2></div>${langPicker()}${button('close',icon('X',21),'iconbtn','',`aria-label="${u('close')}"`)}</div>`;
+ if(locked){
+  panel.innerHTML=head+`<form id="login" class="passform"><p>${u('lockDesc')}</p>
+   <label class="field">${u('pass')}<input type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" id="exp-pass-input" required maxlength="32" autofocus></label>
+   ${a.error?`<div role="alert" class="danger">${u(a.error)}</div>`:''}
+   <button type="submit" class="btn primary">${icon('LockKeyholeOpen')}${u('unlock')}</button></form>`;
+  if(modal.open)$('exp-pass-input').focus();
+  return;
+ }
+ const nav=`<div class="tabs">${['setup','sheets','data','flowPreview'].map((key,i)=>button('tab',key==='flowPreview'?['流程预览','Preview','Pratonton'][languages.indexOf(state.lang)]:u(key),'',['UserRoundCog','Cloud','Database','BookOpen'][i],`data-val="${key}" aria-pressed="${a.tab===key}"`)).join('')}</div>`;
+ let foot=button('close',u('relock'),'btn minor','LockKeyhole'),bodyText='';
+ if(a.tab==='setup'){
+  const frozen=state.stage>1;
+  bodyText=`<div class="setfields"><label class="field">${u('studyId')}<input id="study-id" type="text" spellcheck="false" placeholder="P023" autocomplete="off" value="${e(a.id)}" maxlength="40" ${frozen?'disabled':''}></label>
+   <div class="field">${u('visit')}<div class="visits seg">${['1','2'].map(v=>button('visit',u('v'+v),'','',`data-val="${v}" aria-pressed="${v===a.visit}" ${frozen?'disabled':''}`)).join('')}</div></div></div>
+   <div class="choose"><div class="field">${u('group')}</div><p class="muted">${u(frozen?'locked':'groupNote')}</p>
+   <div class="groups">${ALL_GROUPS.map(code=>{
+     const cfg=GROUP_CONFIGS[code],sel=code===a.group;
+     return button('group',`<span class="gcode">${e(code)}</span><span class="radio">${sel?icon('Check',13):''}</span>
+       <strong>${icon(cfg.source==='ai'?'Bot':'UserRound',17)}${u(cfg.source)}</strong>
+       <span class="direction">${u(cfg.t1Rel)} ${icon('ArrowRight',14)} ${u(cfg.t2Rel)}</span>`,'group','',`data-val="${code}" aria-pressed="${sel}" ${frozen?'disabled':''}`)
+   }).join('')}</div></div>
+   ${a.group?`<div class="preview"><b>${u('sequence')}</b>${[1,2].map((n,i)=>`${i?icon('ArrowRight',18):''}<span><i class="dot dot${n}"></i>${u('p'+n)} <strong>${u(GROUP_CONFIGS[a.group]['t'+n+'Rel'])}</strong></span>`).join('')}</div>`:''}`;
+  if(!frozen)foot=button('close',u('cancel'),'btn minor')+button('apply',u('go'),'btn primary','Check');
+ }else if(a.tab==='flowPreview'){
+  bodyText=previewPanel(a);
+ }else if(a.tab==='sheets'){
+  bodyText=`<div class="cloudtop"><span class="sheetsicon">${icon('FileSpreadsheet',24)}</span><strong>Google Sheets</strong><span class="tag ${cloudState()}">${u(cloudState())}</span></div>
+  <label class="field">${u('endpoint')}<input type="url" inputmode="url" id="api-url" spellcheck="false" autocomplete="off" value="${e(a.url)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
+  <p class="muted">${u('endpointHelp')}</p>
+  <div class="testbar">${button('testURL',u(a.testBusy?'testing':'test'),'btn minor','RefreshCw',a.testBusy?'disabled':'')}<span class="note" id="url-note" role="status">${a.note?u(a.note):''}</span></div>
+  <details class="how" ${a.helpOpen?'open':''}><summary>${icon('CircleHelp',18)}${u('help')}${icon('ChevronDown',16)}</summary>
+  <ol>${[1,2,3,4].map(n=>`<li>${u('help'+n)}</li>`).join('')}</ol>
+  <div class="row">${button('copy',u('copy'),'btn minor','Copy')}${button('script',u('download')+' Code.gs','btn minor','Download')}</div><textarea id="script-copy" hidden readonly></textarea></details>`;
+  foot=button('close',u('relock'),'btn minor','LockKeyhole')+button('saveURL',u('saveURL'),'btn primary','Save',busy.size?'disabled':'');
+ }else{
+  const list=records(), pending=list.filter(x=>!x.sent);
+  const blocked=busy.size||state.cloudUploadStatus==='uploading';
+  bodyText=`<div class="counter"><b>${u('localRows')}</b><strong>${list.length}</strong></div>
+    <div class="exports">${['summary','formal','practice'].map(k=>button('csv',`<span>${u(k)}</span><small>CSV ${icon('Download',15)}</small>`,'export','FileSpreadsheet',`data-val="${k}" ${!list.length?'disabled':''}`)).join('')}</div>
+   ${pending.length?`<div class="pending"><b>${u('pending')} (${pending.length})</b>${pending.map(({rec:r})=>`<div><bdi>${e(r.participantId)} · ${u('v'+r.sessionNumber)}</bdi>${button('retry',u('retry'),'btn minor','CloudUpload',`data-val="${e(r.receiptCode)}" ${blocked?'disabled':''}`)}</div>`).join('')}</div>`:''}
+   ${a.confirm?`<div class="confirm"><strong>${u(a.confirm==='clear'?'clearAsk':'newAsk')}</strong>${a.confirm==='clear'&&pending.length?`<p>${u('noErase')}</p>`:''}
+     <div class="row">${button('cancelConfirm',u('cancel'),'btn minor')}${button('confirm',u('confirm'),'btn primary','',blocked?'disabled':'')}</div></div>`:
+     `<div class="dataActions">${button('new',u('reset'),'btn minor','UserRound',blocked?'disabled':'')}${button('clear',u('clear'),'btn quiet danger','Trash2',blocked||!list.length?'disabled':'')}</div>`}`;
+ }
+ panel.innerHTML=head+nav+`<div id="panel-scroll"><div class="panelbody">${bodyText}</div></div>
+   <div class="panelfoot"><div id="admin-error" role="alert">${a.error?u(a.error):''}</div>${foot}</div>`;
+ $('panel-scroll').scrollTop=offset;
+ const details=panel.querySelector('details');
+ if(details)details.ontoggle=()=>{if(details.isConnected)a.helpOpen=details.open};
+}
+function panelError(msg){
+ if(!admin)return;
+ admin.error=msg;const area=$('admin-error');if(area)area.textContent=msg?u(msg):'';
+}
+function normalizedURL(s){
+ s=s.trim(); if(!s)return '';
+ try{
+   const url=new URL(s);
+   if(url.origin==='https://script.google.com'&&!url.username&&!url.password&&/^\/(?:a\/macros\/[a-zA-Z0-9.-]+\/s|macros\/s)\/[A-Za-z0-9_-]+\/exec\/?$/.test(url.pathname))return url.origin+url.pathname.replace(/\/$/,'');
+ }catch{}
+ return null;
+}
+function cloudState(){
+ if(!endpoint)return 'local';
+ return endpoint===testedURL ? (testResult==='good'?'connected':'offline'):'configured';
+}
+async function testURL(){
+ const a=admin,url=normalizedURL(a.url);
+ if(!url)return panelError('badUrl');
+ if(a.testBusy)return;
+ a.testBusy=true;a.note='';renderPanel();
+ const result=await ping(url);
+ if(a!==admin)return;
+ a.testBusy=false;
+ if(url===normalizedURL(a.url)){
+  testedURL=url;testResult=result;
+  if(result==='good')a.note='good';else a.error=result;
+  updateHeaderAndFooter();
+ }
+ renderPanel();
+}
+async function copyScript(){
+ const code=$('gs-code').textContent;
+ try{await navigator.clipboard.writeText(code)}
+ catch{
+  const box=$('script-copy');if(!box)return;
+  box.hidden=false;box.value=code;box.focus();box.select();
+  if(!document.execCommand('copy')){box.setAttribute('aria-label',u('manualCopy'));return}
+  box.hidden=true;
+ }
+ const b=panel.querySelector('[data-act="copy"]');
+ if(b)b.innerHTML=icon('CheckCheck')+u('copied');
+}
+function panelClick(act,val){
+ const a=admin;
+ if(act==='close')return closePanel();
+ if(!a?.unlocked)return;
+ panelError('');
+ switch(act){
+  case 'previewPrev':case 'previewNext':a.previewIndex=Math.max(0,Math.min(previewPages.length-1,(a.previewIndex||0)+(act==='previewNext'?1:-1)));renderPanel();return;
+  case 'tab':a.tab=val;a.confirm='';renderPanel();$('panel-scroll').scrollTop=0;return;
+  case 'visit':if(state.stage===1)a.visit=val;break;
+  case 'group':if(state.stage===1)a.group=val;break;
+  case 'apply':
+   if(state.stage!==1)return;
+   a.id=a.id.trim().toUpperCase();
+   if(!validID(a.id)){$('study-id').focus();return panelError('badID')}
+   if(!ALL_GROUPS.includes(a.group))return panelError('pickGroup');
+   if(state.participantId!==a.id||state.sessionNumber!==a.visit||state.groupCode!==a.group)state.consentChecked=false;
+   Object.assign(state,{participantId:a.id,sessionNumber:a.visit,groupCode:a.group,manualAssigned:true,groupAssigned:true,arrivedAt:new Date().toISOString()});
+   saveSessionState();closePanel();renderApp();showToast(u('statusSaved'));return;
+  case 'testURL':return testURL();
+  case 'saveURL':{
+   if(busy.size)return;
+   const url=normalizedURL(a.url);
+   if(url===null)return panelError('badUrl');
+   try{url?localStorage.setItem(URL_KEY,url):localStorage.removeItem(URL_KEY)}
+   catch{return panelError('blocked')}
+   endpoint=a.url=url;a.note='savedURL';updateHeaderAndFooter();break;
+  }
+  case 'copy':return copyScript();
+  case 'script':return download('Code.gs',$('gs-code').textContent,'text/plain;charset=utf-8');
+  case 'csv':return exportCsv(records().map(x=>x.rec),val);
+  case 'new':case 'clear':a.confirm=act;break;
+  case 'cancelConfirm':a.confirm='';break;
+  case 'confirm':
+   if(busy.size)return;
+   if(a.confirm==='new')return resetFreshExperiment();
+   if(a.confirm==='clear'){records().forEach(x=>localStorage.removeItem(REC_PREFIX+x.rec.receiptCode));a.confirm=''}
+   break;
+  case 'retry':{
+   if(!endpoint)return panelError('retryHelp');
+   if(normalizedURL(a.url)!==endpoint)return panelError('pendingLink');
+   const item=records().find(x=>x.rec.receiptCode===val&&!x.sent);
+   if(item)return upload(item.rec);
+   return;
+  }
+  default:return;
+ }
+ renderPanel();
+}
+modal.addEventListener('cancel',ev=>{ev.preventDefault();closePanel()});
+modal.addEventListener('click',ev=>{if(ev.target===modal)closePanel()});
+modal.addEventListener('submit',ev=>{ev.preventDefault();unlock()});
+panel.addEventListener('input',ev=>{
+ if(!admin?.unlocked)return;
+ panelError('');
+ if(ev.target.id==='study-id')admin.id=ev.target.value;
+ if(ev.target.id==='api-url'){admin.url=ev.target.value;admin.note='';$('url-note').textContent=''}
+});
+
+
+
+function home(){
+ const d=t(),ready=state.manualAssigned;
+ const pts=d.s1Points.map((s,i)=>{
+  const m=s.match(/^(.+?)[：:] *(.*)$/);
+  return `<li>${icon(['HeartHandshake','ShieldCheck','Wallet'][i],21)}<div>${m?`<strong>${e(m[1])}</strong><p>${e(m[2])}</p>`:e(s)}</div></li>`
+ }).join('');
+ return content(`<div class="intro"><div>${blockTitle(d.s1Badge,d.s1Title,d.s1Intro,'FileCheck2')}</div>${$('welcome-art').innerHTML}</div>
+   <div class="welcome-body"><div class="visitbar">${icon('IdCard',19)}${ready?`<span>${u('studyId')} <bdi>${e(state.participantId)}</bdi></span><i></i><span>${u('v'+state.sessionNumber)}</span><span class="right good">${icon('CircleCheck',16)}${u('ready')}</span>`:`<span>${u('waiting')}</span>${button('admin',d.expBtnLabel+icon('ChevronRight',16),'right inline-link')}`}</div>
+   <ul class="rights">${pts}</ul>
+   <label class="consent"><input id="agree" type="checkbox" ${state.consentChecked?'checked':''}><span>${d.s1ConsentLabel}</span></label>
+   ${!sessionOK||!localOK?`<div class="danger">${u('blocked')}</div>`:''}
+   ${next('start',d.s1StartBtn,'id="start" '+(!ready||!state.consentChecked?'disabled':''))}</div>`,'welcome');
+}
+function start(){
+ if(state.stage!==1)return;
+ if(!state.consentChecked)return showToast(t().s1NeedConsent);
+ if(!state.manualAssigned || !getGroupCfg() || !validID(state.participantId))return showToast(u('setupNeeded'));
+ // Generate one fresh draw per visit. Session restores never redraw it.
+ Object.assign(state,{startedAt:Date.now(),practiceExplosionSeq:generatePracticeExplosionSeq3(),t1ExplosionSeq:generateTreatmentExplosionSeq20(128),t2ExplosionSeq:generateTreatmentExplosionSeq20(80)});
+ advance(2);
+}
+function choices(question,key,options,current,opts=''){
+ return `<div class="question" data-q="${key}" role="group" aria-label="${e(question)}">
+ <p class="prompt">${e(question)}</p><div class="options ${opts}">${options.map(obj=>answer('answer',obj.val,e(obj.label),current===obj.val)).join('')}</div></div>`;
+}
+function scale(key,label,max,low,high,value){
+ return `<div data-q="${key}" class="question scale" role="group" aria-label="${e(label)}"><p class="prompt">${e(label)}</p>
+  <div class="ratings" style="--n:${max}">${Array.from({length:max},(_,i)=>button('answer',String(i+1),'rate','',`data-val="${i+1}" aria-pressed="${value===i+1}"`)).join('')}</div>
+  <div class="anchors"><span>${e(low)}</span><span>${e(high)}</span></div></div>`;
+}
+function series(key,labels,max=7){
+ const d=t();return labels.map((label,i)=>scale(key+'.'+i,label,max,max===9?d.rpsLow:d.scale7Low,max===9?d.rpsHigh:d.scale7High,state[key][i])).join('');
+}
+function baseline(){
+ const d=t(),demo=state.demographics;
+ const questions=[['gender','gender'],['education','edu'],['aiFreq','aiFreq'],['priorBart','priorBart']].map(([k,s])=>
+  choices(d[s+'Label'],'demographics.'+k,d[s+'Opts'],demo[k],k==='gender'?'auto':'two')).join('');
+ return content(`${blockTitle(d.stageProgress(2,11),d.s2Title,d.s2Desc)}
+  <section class="questions"><label data-q="demographics.age" class="question field">${e(d.ageLabel)}<input id="age" inputmode="numeric" type="text" maxlength="3" autocomplete="off" value="${e(demo.age)}" placeholder="${e(d.agePlaceholder)}"></label>${questions}</section>
+  <section class="questions"><h3>${e(d.rpsTitle)}</h3><p>${e(d.rpsDesc)}</p>${series('rps',d.rpsItems,9)}</section>
+  <section class="questions"><h3>${e(d.baseTrustTitle)}</h3><p>${e(d.baseTrustDesc)}</p>
+   <h4>${d.baseTrustHumanSub}</h4>${series('baseTrustHuman',d.baseTrustHumanItems)}
+   <h4>${d.baseTrustAiSub}</h4>${series('baseTrustAi',d.baseTrustAiItems)}</section>
+  <section class="questions"><h3>${e(d.aiAttTitle)}</h3>${series('aiAttitude',d.aiAttItems)}</section>
+  <section class="questions"><h3>${e(d.lossTitle)}</h3>${series('lossSens',d.lossItems)}</section>
+  ${next('baseline',d.s2NextBtn)}`,'forms');
+}
+function validate(message){
+ let missing=null;
+ for(const box of main.querySelectorAll('[data-q]')){
+  const invalid=box.dataset.q==='demographics.age'?!/^(1[89]|[2-9]\d)$/.test(state.demographics.age.trim()):!box.querySelector('[aria-pressed=true]');
+  box.classList.toggle('invalid',invalid);
+  if(invalid&&!missing)missing=box;
+ }
+ if(!missing)return true;
+ missing.scrollIntoView({block:'center'});showToast(message||u('missing'));return false;
+}
+function pick(btn){
+ const box=btn.closest('[data-q]');if(!box||!main.contains(box)||state.finalLocked)return;
+ const [k,id]=box.dataset.q.split('.'),v=btn.dataset.val;
+ if(k.endsWith('Mc')&&state[k].locked)return;
+ if(k.endsWith('Comp')&&!readyExposure())return;
+ if(k==='finalPref')state.finalPref=v;
+ else state[k][id]=box.classList.contains('scale')||k.endsWith('Mc')?Number(v):v;
+ box.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));
+ box.classList.remove('invalid');saveSessionState();
+}
+function trust(p){
+ const d=t(),key='t'+p,meta=getPhaseMeta(key);
+ return content(`${blockTitle(d.trustBadge(p),d.trustTitle(getAdvisorDisplayName(meta.source,meta.advisorLabel)),d.trustDesc,'ListChecks')}
+  ${ribbon(key,false)}<section class="questions">${series(key+'Trust',d.trustItems)}</section>
+  ${next('trust',d.trustNextBtn(p))}`,'forms');
+}
+function recall(p){
+ const d=t(),phase='t'+p,key=phase+'Mc';
+ // This screen contains no advice, rating badge, evaluation prompt, feedback or preference preview.
+ const items=[1,2,3].map(i=>choices(d['mcQ'+i],key+'.q'+i,d['mcQ'+i+'Opts'].map((x,j)=>({val:j,label:adaptRecommendationText(x,phase)})),state[key]['q'+i],'stack')).join('');
+ return content(`${blockTitle(d.postEvalTitle(p),stripNumber(d.mcSecTitle),'','ClipboardList')}
+    <section class="questions">${items}</section>${next('lock-recall',u('recall'))}`,'forms recall');
+}
+function preference(){
+ const d=t(),cfg=getGroupCfg();
+ const options=[{val:'advisor_a',label:d.finalPrefOptA(getAdvisorDisplayName(cfg.source,'A'),getRelShortLabel(cfg.t1Rel))},
+  {val:'advisor_b',label:d.finalPrefOptB(getAdvisorDisplayName(cfg.source,'B'),getRelShortLabel(cfg.t2Rel))},{val:'neither',label:d.finalPrefOptNeither}];
+ return `<section class="questions"><h3>${e(stripNumber(d.finalPrefTitle))}</h3>${choices(d.finalPrefQ,'finalPref',options,state.finalPref,'stack')}
+   ${['finalReason','finalGuess'].map(k=>`<label class="field question">${e(d[k+'Label'])}<textarea id="${k}" rows="2" maxlength="2000" placeholder="${e(d[k+'Ph'])}">${e(state[k])}</textarea></label>`).join('')}</section>`;
+}
+function evaluation(p){
+ const d=t(),phase='t'+p,key=phase+'PostEval';
+ return content(`${blockTitle(d.postEvalTitle(p),stripNumber(d.postEvalSec1),'','ListChecks')}
+  <section class="questions">${Object.entries(d.postEvalLabels).map(([k,label])=>scale(key+'.'+k,adaptRecommendationText(label.q,phase),7,label.low,label.high,state[key][k])).join('')}</section>
+  ${p===1?`<aside class="notice"><h4>${icon('ArrowRightLeft')}${clean(d.washoutTitle)}</h4><p>${e(d.washoutDesc)}</p></aside>`:preference()}
+  ${next('eval',p===1?d.s7NextBtn:d.s11LockBtn)}`,'forms');
+}
+function submitAnswers(act){
+ const d=t(),stage=state.stage,p=stage<8?1:2,phase='t'+p;
+ if(act==='baseline'&&stage===2&&validate(d.s2ErrIncomplete)){
+   startNewBalloon('practice');advance(3);
+ }else if(act==='trust'&&[5,9].includes(stage)&&validate(d.trustErr)){
+   startNewBalloon(phase);advance(stage+1);
+ }else if([7,11].includes(stage)&&!state.finalLocked){
+   const mc=state[phase+'Mc'];
+   if(act==='lock-recall'&&!mc.locked&&validate()&&[mc.q1,mc.q2,mc.q3].every(Number.isInteger)){
+     mc.locked=true;advance(stage);
+   }else if(act==='eval'&&mc.locked&&validate()){
+     if(p===1)return enterStimulus(2);
+     state.finalLocked=true;advance(11);
+   }
+ }
+}
+main.addEventListener('input',ev=>{
+ const {id,value,checked}=ev.target;
+ if(id==='agree'){state.consentChecked=checked;$('start').disabled=!checked||!state.manualAssigned}
+ else if(id==='age'){state.demographics.age=value;ev.target.closest('.question').classList.remove('invalid')}
+ else if(['finalReason','finalGuess'].includes(id)&&!state.finalLocked)state[id]=value;
+ else return;
+ saveSessionState();
+});
+
+
+
+// Visible reading time. Only accumulated foreground time is persisted, never a future wall-clock deadline.
+let lastFrame=null,lastStored=0,clock=null;
+function viewActive(){return !document.hidden&&document.hasFocus()&&!modal.open}
+function resetTimer(ms){
+ state.exposure={ms,seen:0};lastFrame=null;lastStored=0;
+}
+function enterStimulus(p){
+ if(p===1&&(state.stage!==3||state.practiceTrials.length!==3||state.currentBalloon))return;
+ if(p===2&&(state.stage!==7||!state.t1Mc.locked))return;
+ resetTimer(STIMULUS_LOCK_SEC*1000);advance(p===1?4:8);
+}
+function advanceTrial(){
+ const b=state.currentBalloon;
+ if(!b||!(b.collected||b.exploded)||state.taskOverlay)return;
+ const phase=b.phase,n=getPhaseTrials(phase).length,total=getPhaseTotalNeeded(phase);
+ state.currentBalloon=null;
+ if(n===total)return advance(phase==='t1'?7:phase==='t2'?11:3);
+ if(phase!=='practice'&&[5,10,15].includes(n)){
+  state.taskOverlay={phase,doneCount:n,totalCount:total};
+  resetTimer(BOOSTER_LOCK_SEC*1000);return advance(state.stage);
+ }
+ startNewBalloon(phase);saveSessionState();renderApp();
+}
+function readyExposure(){
+ const x=state.exposure;
+ return x&&x.seen>=x.ms;
+}
+function goBooster(){
+ if(!state.taskOverlay||!readyExposure())return;
+ const {phase}=state.taskOverlay;state.taskOverlay=null;state.exposure=null;
+ startNewBalloon(phase);advance(state.stage);
+}
+function endStimulus(){
+ const n=state.stage;
+ if(![4,8].includes(n)||!readyExposure())return;
+ const phase=n===4?'t1':'t2',meta=getPhaseMeta(phase),comp=state[phase+'Comp'];
+ if(!validate())return;
+ if(comp.source!==meta.source||comp.rel!==meta.reliability){
+  showToast(t().compErr);
+  const cards=$('condition');
+  cards.classList.remove('attention');void cards.offsetWidth;cards.classList.add('attention');
+  cards.scrollIntoView({block:'center'});
+  return;
+ }
+ state[phase+'StimulusViewMs']=Math.floor(state.exposure.seen);
+ state.exposure=null;advance(n+1);
+}
+function pauseExposure(){
+ lastFrame=null;
+ if(state.exposure){saveSessionState();updateTimerUI()}
+}
+function resumeExposure(){
+ if(!state.exposure)return;
+ lastFrame=null;updateTimerUI();
+}
+function tick(){
+ const x=state.exposure;
+ if(!x||!viewActive()){lastFrame=null;return}
+ const now=performance.now(),wasReady=readyExposure();
+ if(lastFrame!==null)x.seen+=Math.min(350,Math.max(0,now-lastFrame));
+ lastFrame=now;
+ if(x.seen-lastStored>=500||(!wasReady&&readyExposure())){
+  saveSessionState();lastStored=x.seen;
+ }
+ if(!wasReady)updateTimerUI();
+}
+function updateTimerUI(){
+ const x=state.exposure,bar=$('wait');
+ if(!x||!bar){if(clock)clearInterval(clock);clock=null;lastFrame=null;return}
+ const done=readyExposure(),boost=!!state.taskOverlay;
+ if(!clock){clock=setInterval(tick,80)}
+ bar.hidden=!!done;
+ $('unlocked').hidden=!done;
+ if(!done){
+  const remaining=Math.ceil((x.ms-x.seen)/1000);
+  const msg=viewActive()?(boost?t().boosterBtnWait(remaining):t().lockBtnWait(remaining)):u('pause');
+  if($('wait-msg').textContent!==msg)$('wait-msg').textContent=msg;
+  $('timer-fill').style.width=(100*x.seen/x.ms)+'%';
+ }
+}
+function lockBar(){
+ return `<div id="wait" role="timer"><div>${icon('Timer',18)}<span id="wait-msg"></span></div><i><b id="timer-fill"></b></i></div>`;
+}
+function stars(rel){
+ const s=getRelShortLabel(rel);
+ return `<span class="stars">${s.slice(0,5)}</span> ${e(s.slice(6))}`;
+}
+function sourceIcon(source,size=25){return icon(source==='ai'?'Bot':'UserRound',size)}
+function dualCards(phase){
+ const d=t(),{source,advisorLabel:L,reliability:r}=getPhaseMeta(phase);
+ const tier=r==='high'?d.relHighTier:d.relLowTier,details=r==='high'?d.relHighDesc:d.relLowDesc;
+ return `<div class="conditions" id="condition">
+   <article class="sourceCard ${source}">
+    <div class="kicker">${d.sourceCardLabel} · ${L}</div>
+    <div class="srcTitle"><span class="stamp">${sourceIcon(source,29)}</span><strong>${e(getAdvisorDisplayName(source,L))}</strong></div>
+    <p>${e(getAdvisorDisplayDesc(source,L))}</p>
+   </article>
+   <article class="relCard ${r}">
+     <div class="kicker">${d.relCardLabel}</div>
+     <strong class="starBadge">${stars(r)}</strong>
+     <b>${e(tier)}</b><p>${e(details)}</p>
+   </article></div>`;
+}
+function target(phase){
+ return e(adaptRecommendationText(t().targetChip,phase)).replace(getRecommendationRange(phase),s=>`<strong>${s}</strong>`);
+}
+function ribbon(phase,showRange=true){
+ const {source,advisorLabel:L,reliability:r}=getPhaseMeta(phase);
+ return `<div class="ribbon ${source} ${r}"><strong>${sourceIcon(source,20)}${e(getAdvisorDisplayName(source,L))}</strong><b>${stars(r)}</b>${showRange?`<span class="range">${target(phase)}</span>`:''}</div>`;
+}
+function stimulus(p){
+ const phase='t'+p,d=t(),L=p===1?'A':'B',k=phase+'Comp',comp=state[k];
+ const copy=e(adaptRecommendationText(d['strategyText'+L],phase)).replace(getRecommendationRange(phase),s=>`<mark>${s}</mark>`);
+ return content(`${blockTitle(d.stimBadge(p),d.stimTitle(p),d.stimSub(p),'BookOpen')}
+   ${dualCards(phase)}
+   <div class="strategy">
+     <div><b>${e(d.strategyCardTitle(L))}</b><span class="range">${target(phase)}</span></div>
+     <p>“${copy}”</p>
+   </div>
+   ${lockBar()}
+   <div id="unlocked" hidden><h3>${icon('ClipboardCheck',20)}${e(d.compTitle)}</h3>
+   ${choices(d.compQ1,k+'.source',[{val:'human',label:d.compQ1Human},{val:'ai',label:d.compQ1Ai}],comp.source,'two')}
+   ${choices(d.compQ2,k+'.rel',[{val:'high',label:d.compQ2High},{val:'low',label:d.compQ2Low}],comp.rel,'two')}
+   ${next('comprehension',d.stimNextBtn,'id="btn-stim-continue"')}</div>`,'stim');
+}
+function booster(phase){
+ const d=t(),{doneCount:n,totalCount:tot}=state.taskOverlay;
+ const {source,advisorLabel:L,reliability:r}=getPhaseMeta(phase);
+ const text=adaptRecommendationText(d['boosterMsg'+n](getAdvisorDisplayName(source,L),getRelShortLabel(r)),phase);
+ return content(`${blockTitle(d.boosterBadge(n,tot),d.boosterTitle,'','Clock3')}
+  ${dualCards(phase)}
+  <div class="strategy"><p>${e(text).replace(getRecommendationRange(phase),s=>`<mark>${s}</mark>`)}</p></div>
+  ${lockBar()}<div id="unlocked" hidden>${next('booster',d.boosterBtnGo,'id="btn-booster-continue"')}</div>`,'stim booster');
+}
+function ballScale(b){
+ return Math.min(2.05,0.85+b.pumps/(getPhaseMechanics(b.phase).maxPumps*0.58)*1.05).toFixed(3);
+}
+function balloon(b){
+ const green=b.phase==='t2',m=green?['#aaf9d5','#34d58c','#0db56f','#018051','#34c386']:['#b1e3ff','#79bcff','#3886fb','#1d53d2','#4282f3'];
+ return `<svg id="bart-balloon-svg" aria-hidden="true" viewBox="0 0 120 155" style="transform:scale(${ballScale(b)})">
+ <defs><radialGradient id="bGrad" cx=".33" cy=".23" r=".83">${m.map((c,i)=>`<stop offset="${[0,24,50,83,100][i]}%" stop-color="${c}"/>`).join('')}</radialGradient></defs>
+ <path d="M60 116C53 128 72 135 57 151" fill="none" stroke="#496384" stroke-linecap="round" stroke-width="1.5"/>
+ <path d="M60 113C43 113 14 79 14 51A46 45 0 0 1 106 51C106 79 77 113 60 113Z" fill="url(#bGrad)"/>
+ <path d="M26 44Q29 26 46 20" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="6" opacity=".58"/>
+ <path d="M62 112L65 119H55L59 112" fill="${m[3]}"/>
+ <text id="bart-balloon-text" x="60" y="71" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${b.pumps}</text></svg>`;
+}
+function task(phase){
+ const d=t();
+ if(state.taskOverlay)return booster(phase);
+ if(phase==='practice'&&!state.currentBalloon&&state.practiceTrials.length===3)
+  return content(`<span class="doneicon">${icon('CircleCheck',40)}</span><h2>${e(d.practiceDoneTitle)}</h2><p>${e(d.practiceDoneDesc)}</p>${next('stim1',d.practiceDoneBtn)}`,'practice-done');
+ const b=state.currentBalloon,m=getPhaseMechanics(phase),n=getPhaseTotalNeeded(phase);
+ const intro=phase==='practice'?`<section class="rules"><h3>${icon('BookOpen',18)}${e(d.s3Badge)}</h3><ul>${d.s3Rules.map(s=>`<li>${e(s)}</li>`).join('')}</ul></section>`:ribbon(phase);
+ const pts=b.pumps*m.pointsPerPump,over=b.collected||b.exploded;
+ const stat=(label,s,id)=>`<div><span>${e(label)}</span><b id="bart-stat-${id}">${s}</b></div>`;
+ const result=over?`<div class="result ${b.exploded?'popped':'banked'}"><div>${icon(b.exploded?'TriangleAlert':'CircleCheck',38)}</div><h2>${clean(b.exploded?d.popTitle:d.collectTitle)}</h2>
+   <p>${e(b.exploded?d.popDesc(b.pumps,b.penaltyApplied):d.collectDesc(b.pumps,b.earnedPoints))}</p></div>`:balloon(b);
+ const keys=over?next('advance',b.trialNumber===n?d.finishPhaseBtn(phase):d.nextBalloonBtn):
+   `<div class="actionrow">${button('pump',clean(d.pumpBtn.replace('+5','+'+m.pointsPerPump)),'btn primary','Balloon','id="bart-btn-pump"')}
+    ${button('collect',clean(d.collectBtn)+' ('+pts+')','btn collect','Coins','id="bart-btn-collect" '+(b.pumps?'':'disabled'))}</div>`;
+ return content(`${intro}
+  <div class="stats">${stat(d.trialLabel,b.trialNumber+' / '+n,'trial')}${stat(d.safePointsLabel,getSafePoints(phase),'safe')}${stat(d.tempPointsLabel,over?0:pts,'temp')}${stat(d.pumpsCountLabel,b.pumps,'pumps')}</div>
+  <div class="arena">${result}</div>
+  <div class="controls">${keys}<p class="hint" style="visibility:${over?'hidden':'visible'}">${icon('Keyboard',17)}${e(d.shortcutHint)}</p></div>`,'game '+phase);
+}
+function updateBalloon(b){
+ const pts=b.pumps*getPhaseMechanics(b.phase).pointsPerPump;
+ $('bart-balloon-svg').style.transform='scale('+ballScale(b)+')';
+ $('bart-balloon-text').textContent=$('bart-stat-pumps').textContent=b.pumps;
+ $('bart-stat-temp').textContent=pts;
+ const c=$('bart-btn-collect');c.disabled=false;c.innerHTML=icon('Coins')+clean(t().collectBtn)+' ('+pts+')';
+}
+
+
+
+// Device configuration and receipts. Never fall back to the v23 endpoint or a URL parameter.
+let endpoint='';
+try{endpoint=normalizedURL(localStorage.getItem(URL_KEY)||'')||''}catch{}
+const busy=new Set(),API='bart24';
+function normalizedScores(rec){
+ const fmt=n=>Number(n.toFixed(5));
+ const values=(p,den)=>{
+  const tr=rec[p].trials.filter(x=>x.collected);
+  return tr.length?fmt(tr.reduce((n,x)=>n+x.pumps,0)*100/tr.length/den):'';
+ };
+ return [['t1_points_pct',fmt(rec.metrics.t1Stats.totalPoints*100/6980)],['t2_points_pct',fmt(rec.metrics.t2Stats.totalPoints*100/6880)],
+  ['t1_aap_pct',values('t1',128)],['t2_aap_pct',values('t2',80)]];
+}
+function records(){
+ const list=[];
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);if(!k||!k.startsWith(REC_PREFIX))continue;
+   const v=JSON.parse(localStorage.getItem(k));if(v?.rec?.receiptCode)list.push(v);
+  }
+ }catch{}
+ return list.sort((a,b)=>a.rec.submittedAt.localeCompare(b.rec.submittedAt));
+}
+function storeRecord(rec,sent){
+ try{localStorage.setItem(REC_PREFIX+rec.receiptCode,JSON.stringify({rec,sent}));return true}catch{return false}
+}
+function download(filename,text,type){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+function csvCell(v){
+ let s=String(v??'');
+ if(typeof v==='string'&&/^[\s\u0000-\u001F]*[=+@-]/.test(s))s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+function exportCsv(list,kind){
+ if(!list.length)return;
+ const summary=kind==='summary',headers=summary?buildSummaryPairs(list[0]).map(p=>p[0]):TRIAL_CSV_HEADERS;
+ const data=summary?list.map(r=>buildSummaryPairs(r).map(pair=>pair[1])):list.flatMap(r=>buildTrialRowsForRecord(r,kind==='practice'));
+ const csv=[headers,...data].map(row=>row.map(csvCell).join(',')).join('\r\n');
+ download('BART_'+kind+'_'+new Date().toISOString().slice(0,10)+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+}
+function payload(rec){
+ const pairs=buildSummaryPairs(rec),{practiceTrials,...formalRecord}=rec;
+ return {action:'submit',version:API,receipt:rec.receiptCode,summaryHeaders:[...pairs.map(p=>p[0]),'raw_json'],
+  summaryRow:[...pairs.map(p=>p[1]),JSON.stringify(formalRecord)],
+  trialHeaders:TRIAL_CSV_HEADERS,trialRows:buildTrialRowsForRecord(rec),practiceRows:buildTrialRowsForRecord(rec,true)};
+}
+async function ping(url){
+ try{
+  const res=await fetchWithTimeout(url+'?action=ping&t='+Date.now(),{redirect:'follow',credentials:'omit'},14000);
+  if(!res.ok)return 'failed';
+  const reply=await res.json();
+  if(reply.status!=='ok')return 'failed';
+  return reply.version===API?'good':'mismatch';
+ }catch{return 'failed'}
+}
+async function upload(rec){
+ const key=rec.receiptCode,url=endpoint;
+ if(!url||busy.has(key))return;
+ busy.add(key);
+ if(key===state.receiptCode){state.cloudUploadStatus='uploading';saveSessionState();renderApp()}
+ const a=admin;
+ if(a?.unlocked)renderPanel();
+ let outcome='failed';
+ try{
+   const response=await fetchWithTimeout(url,{
+     method:'POST',redirect:'follow',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload(rec))
+   },35000);
+   if(response.ok){
+     const reply=await response.json();
+     if(reply.status==='ok')outcome=reply.version===API&&reply.receipt===key&&reply.trials===40&&reply.practice===3?'good':'mismatch';
+     else if(reply.code==='conflict')outcome='conflict';
+   }
+ }catch{}
+ const ok=outcome==='good';
+ testedURL=url;testResult=ok||outcome==='conflict'?'good':outcome;
+ busy.delete(key);
+ const persisted=storeRecord(rec,ok);
+ if(key===state.receiptCode){
+  state.cloudUploadStatus=ok?'success':'failed';state.cloudError=ok?'':outcome;
+  state.localSaved=persisted;saveSessionState();renderApp();
+ }else updateHeaderAndFooter();
+ if(admin?.unlocked){renderPanel();if(admin.tab==='data')panelError(ok?'sent':outcome)}
+}
+function submitExperimentData(){
+ if(!state.finalLocked||state.stage!==11||!state.t2Mc.locked||state.cloudUploadStatus==='success'||busy.has(state.receiptCode))return;
+ if(state.t1Trials.length!==20||state.t2Trials.length!==20||state.practiceTrials.length!==3)return showToast(u('missing'));
+ state.submittedAt=state.submittedAt||new Date().toISOString();
+ state.submissionLang=state.submissionLang||state.lang;
+ const rec=buildFinalRecord();
+ state.localSaved=storeRecord(rec,false);state.dataSubmitted=true;
+ state.cloudUploadStatus='failed';state.cloudError='';
+ saveSessionState();
+ if(endpoint)return upload(rec);
+ renderApp();
+}
+function finalPage(){
+ const d=t(),sum1=getSafePoints('t1'),sum2=getSafePoints('t2');
+ const ok=state.cloudUploadStatus==='success',sending=state.cloudUploadStatus==='uploading';
+ let box=button('submit',clean(d.submitBtn),'btn primary proceed','CloudUpload');
+ if(state.dataSubmitted){
+  const title=ok?clean(d.submitSuccessTitle):sending?d.submittingBtn:state.localSaved?u('locallySaved'):u('quota');
+  box=`<div class="receipt ${ok?'sent':sending?'sending':'pendingbox'}" role="status">
+   <h3>${icon(ok?'CircleCheck':sending?'CloudUpload':'CircleAlert')}${title}</h3>
+   ${state.cloudError&&!sending?`<p>${u(state.cloudError)}</p>`:''}
+   ${!sending&&(ok||state.localSaved)?`<p>${e(d.submitSuccessDesc)}</p><div class="ticket">${d.receiptLabel}<strong>${e(state.receiptCode)}</strong></div>`:''}
+   ${!sending?`<div class="row">${!ok?button('submit',clean(d.retryCloudBtn),'btn primary','RefreshCw'):''}
+     ${button('self',clean(d.downloadSelfCsvBtn),'btn minor','Download')}
+     ${ok||state.localSaved?button('next',u('reset'),'btn minor','UserRound'):''}</div>`:''}</div>`;
+ }
+ return content(`<div class="notice locked">${icon('LockKeyhole',17)}${clean(d.lockedNotice)}</div>
+   <div class="heading"><h2>${clean(d.debriefTitle)}</h2><p>${e(d.debriefBody)}</p></div>
+   <div class="scores"><h3>${e(d.scoreSummaryTitle)}</h3><div>${[d.scoreT1,d.scoreT2,d.scoreCombined].map((label,i)=>`<div>${e(label)}<b>${[sum1,sum2,sum1+sum2][i]}</b></div>`).join('')}</div></div>
+   <div id="submit-area">${box}</div>`,'final');
+}
+
+
+const checkGap=document.createElement('div');
+checkGap.style.cssText='display:flex;flex-direction:column;gap:1px;position:absolute;visibility:hidden;';
+checkGap.append(document.createElement('i'),document.createElement('i'));
+document.body.appendChild(checkGap);
+if(checkGap.scrollHeight!==1)document.body.classList.add('no-flex-gap');
+checkGap.remove();
+
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-act]');
+ if(!b||b.disabled||!b.isConnected)return;
+ const {act,val}=b.dataset;
+ if(act==='lang')return changeLanguage(val);
+ if(modal.open){if(modal.contains(b))panelClick(act,val);return}
+ switch(act){
+  case 'admin':return openPanel();
+  case 'sound':return toggleSound();
+  case 'start':return start();
+  case 'answer':return pick(b);
+  case 'baseline':case 'trust':case 'lock-recall':case 'eval':return submitAnswers(act);
+  case 'pump':return handlePumpBalloon();
+  case 'collect':return handleCollectBalloon();
+  case 'advance':return advanceTrial();
+  case 'stim1':return enterStimulus(1);
+  case 'booster':return goBooster();
+  case 'comprehension':return endStimulus();
+  case 'submit':submitExperimentData();$('submit-area')?.scrollIntoView({block:'nearest'});return;
+  case 'self':if(state.finalLocked&&state.dataSubmitted)exportCsv([buildFinalRecord()],'summary');return;
+  case 'next':if(state.dataSubmitted&&(state.localSaved||state.cloudUploadStatus==='success'))resetFreshExperiment();return;
+ }
+});
+document.addEventListener('keydown',ev=>{
+ if(modal.open||ev.altKey||ev.metaKey||ev.ctrlKey||ev.isComposing||ev.target.closest('input,select,textarea'))return;
+ const b=state.currentBalloon;
+ if(!b||state.taskOverlay||ev.target.closest('header button')||!['Space','Enter','NumpadEnter'].includes(ev.code))return;
+ ev.preventDefault();if(ev.repeat)return;
+ if(ev.code==='Space')handlePumpBalloon();
+ else if(b.exploded||b.collected)advanceTrial();
+ else handleCollectBalloon();
+});
+document.addEventListener('visibilitychange',()=>document.hidden?pauseExposure():resumeExposure());
+window.addEventListener('blur',pauseExposure);
+window.addEventListener('focus',resumeExposure);
+window.addEventListener('pagehide',()=>{if(modal.open)closePanel();pauseExposure()});
+window.addEventListener('pageshow',event=>{if(event.persisted){state=loadInitialState();renderApp();resumeExposure()}});
+window.addEventListener('beforeunload',ev=>{
+ if((state.stage>1&&!state.dataSubmitted)||busy.size||(state.dataSubmitted&&!state.localSaved&&state.cloudUploadStatus!=='success')){
+  ev.preventDefault();ev.returnValue='';
+ }
+});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+saveSessionState();renderApp();
+
+
+})();</script>
+<!--
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</body>
+</html>
