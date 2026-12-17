@@ -1,0 +1,3579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Risk Decision-Making Experiment (BART 2×2 Mixed Design)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .balloon-svg {
+      transform-origin: center bottom;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    @keyframes popBurst {
+      0% { transform: scale(0.72); opacity: 0.4; }
+      50% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-burst {
+      animation: popBurst 0.28s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: toastIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-blue-200 selection:text-blue-900">
+
+  <!-- ======================================================================= -->
+  <!-- TOP NAVIGATION BAR (TRILINGUAL + SOUND TOGGLE + LOCKED EXPERIMENTER)    -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title & Stage Indicator -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-900 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          BART
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-app-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+            风险决策行为实验 (BART)
+          </h1>
+          <p id="header-stage-subtitle" class="text-xs text-slate-500 truncate">
+            阶段 1 / 11
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Sound Toggle, Language Switcher & Password-Locked Experimenter Panel -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btn-sound-toggle" onclick="toggleSound()"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition"
+          title="Audio Toggle">
+          🔊
+        </button>
+
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Language Switcher">
+          <button type="button" id="lang-btn-en" onclick="setLanguage('en')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition">EN</button>
+          <button type="button" id="lang-btn-ms" onclick="setLanguage('ms')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition">BM</button>
+          <button type="button" id="lang-btn-zh" onclick="setLanguage('zh')"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold transition">中文</button>
+        </div>
+
+        <button type="button" id="btn-open-exp" onclick="openExperimenterModal()"
+          class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+          <span id="exp-btn-icon">🔒</span>
+          <span id="exp-btn-label">主试面板</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Stage Progress Bar -->
+    <div class="w-full h-1.5 bg-slate-100">
+      <div id="stage-progress-bar" class="h-full bg-blue-800 transition-all duration-300" style="width: 9.1%;"></div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN EXPERIMENT CONTAINER                                               -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
+    <div id="stage-container" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-8"></div>
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- FOOTER WITH REAL-TIME CLOUD SYNC INDICATOR                              -->
+  <!-- ======================================================================= -->
+  <footer class="border-t border-slate-200 bg-white py-3.5 px-4 mt-auto">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+        <span id="cloud-status-text">Checking cloud connection...</span>
+      </div>
+      <div class="font-mono text-[11px] text-slate-400">
+        ID: <span id="footer-pid-display">---</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- PASSWORD-PROTECTED EXPERIMENTER PANEL (100% TRILINGUAL: EN / BM / ZH)   -->
+  <!-- ======================================================================= -->
+  <div id="exp-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4"
+    onclick="if (event.target === this) closeExperimenterModal();">
+    <div id="exp-modal-content" class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl max-w-md text-center"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, 2x2 MIXED GROUP CONFIGS & STRATIFIED EXPLOSION GENERATOR
+    //    Between-Subjects: Information Source (human vs. ai)
+    //    Within-Subjects:  Historical Reliability Tier (high vs. low)
+    //    1 / 1a = Human Source (High->Low vs. Low->High)
+    //    2 / 2a = AI Source    (High->Low vs. Low->High)
+    // =========================================================================
+    const DEFAULT_GS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbz7Wh6GBQuJYqlp61xg6JJDLLUqV-_kreBn_ADlgzefYHrbsekxmwh9Glufqy4BMfbgww/exec";
+    const STORAGE_RECORDS_KEY = "bart_mixed40_records_v7";
+    const STORAGE_SESSIONS_KEY = "bart_mixed40_live_sessions_v7";
+    const SESSION_STATE_KEY = "bart_mixed40_active_participant_v7";
+
+    const EXP_PASSCODE = "2026"; // Never displayed or hinted anywhere in the UI
+
+    const GROUP_CONFIGS = {
+      "1":  { code: "1",  source: "human", order: "high_first", t1Rel: "high", t2Rel: "low"  },
+      "1a": { code: "1a", source: "human", order: "low_first",  t1Rel: "low",  t2Rel: "high" },
+      "2":  { code: "2",  source: "ai",    order: "high_first", t1Rel: "high", t2Rel: "low"  },
+      "2a": { code: "2a", source: "ai",    order: "low_first",  t1Rel: "low",  t2Rel: "high" }
+    };
+    const ALL_GROUPS = ["1", "1a", "2", "2a"];
+
+    const TOTAL_STAGES = 11;
+    const PRACTICE_TOTAL = 3;
+    const TREATMENT_TRIALS = 20; // 20 trials per treatment -> 40 formal trials total
+    const EXPLOSION_PENALTY = 25;
+    const PHASE_MECHANICS = {
+      t1: { color: "blue", maxPumps: 128, pointsPerPump: 5, targetMin: 45, targetMax: 55 },
+      t2: { color: "green", maxPumps: 80, pointsPerPump: 8, targetMin: 28, targetMax: 34 }
+    };
+    function getPhaseMechanics(phase) {
+      return PHASE_MECHANICS[phase] || { color: "blue", maxPumps: 128, pointsPerPump: 5, targetMin: 0, targetMax: 0 };
+    }
+    function getRecommendationRange(phase) {
+      const mechanics = getPhaseMechanics(phase);
+      return `${mechanics.targetMin}–${mechanics.targetMax}`;
+    }
+    function adaptRecommendationText(text, phase) {
+      if (typeof text !== "string") return text;
+      return text.replace(/45[–-]55/g, getRecommendationRange(phase));
+    }
+    const STIMULUS_LOCK_SEC = 8;
+    const BOOSTER_LOCK_SEC = 3;
+    const PUMP_DEBOUNCE_MS = 120;
+
+    // 10 exact strata partitioning [1, 128] -> mean of every 10-trial block is tightly ~64.5
+    const STRATA_10 = [
+      [1, 13], [14, 26], [27, 39], [40, 52], [53, 64],
+      [65, 77], [78, 90], [91, 103], [104, 116], [117, 128]
+    ];
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateStratifiedBlock10() {
+      return shuffleArray(STRATA_10.map(([lo, hi]) => randInt(lo, hi)));
+    }
+
+    function generateTreatmentExplosionSeq20(maxPumps = 128) {
+      const strata = maxPumps === 80
+        ? [[1,8],[9,16],[17,24],[25,32],[33,40],[41,48],[49,56],[57,64],[65,72],[73,80]]
+        : STRATA_10;
+      const block = () => shuffleArray(strata.map(([lo, hi]) => randInt(lo, hi)));
+      return [...block(), ...block()];
+    }
+
+    // Practice trials: protected against extreme early pops (all thresholds >= 22)
+    function generatePracticeExplosionSeq3() {
+      return shuffleArray([randInt(22, 42), randInt(52, 78), randInt(85, 115)]);
+    }
+
+    let cloudReachableState = "checking";
+    let experimenterUnlocked = false;
+    let expLockError = false;
+    let expConfirmClear = false;
+    let toastTimer = null;
+    let lockCountdownTimer = null;
+    let lastPumpTs = 0;
+    let audioCtx = null;
+    let isStartingStage1 = false;
+    let stage2ValidationAttempted = false;
+
+    function getCloudApiUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const customApi = (params.get("api") || "").trim();
+        if (customApi && /^https?:\/\//i.test(customApi)) return customApi;
+      } catch (e) {}
+      return DEFAULT_GS_WEBAPP_URL;
+    }
+
+    function generateId(prefix) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `${prefix}${stamp}${rand}`;
+    }
+
+    function escHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // =========================================================================
+    // 2. COMPLETE TRILINGUAL DICTIONARY (ZH / EN / MS)
+    // =========================================================================
+    const I18N = {
+      zh: {
+        appTitle: "风险决策行为实验 (BART)",
+        stageProgress: (s, tot) => `阶段 ${s} / ${tot}`,
+        expBtnLabel: "主试面板",
+        cloudChecking: "正在检测云端数据连接...",
+        cloudOnline: "云端同步就绪（离线本地双重备份）",
+        cloudOffline: "当前为离线模式（数据自动保存在本地并支持导出）",
+
+        // Stage 1
+        s1Badge: "学术研究知情同意书",
+        s1Title: "不确定情境下的风险决策行为研究",
+        s1Intro: "感谢您参与本项心理学行为决策实验。整个实验分为基础问卷、3 轮练习以及两个阶段的正式气球决策任务（共 40 轮正式气球），全程预计耗时约 15–20 分钟。",
+        s1Points: [
+          "自愿参与与退出权：您的参与完全自愿，可随时退出且不会受到任何不利影响。",
+          "匿名与数据保密：系统仅使用随机匿名编号记录作答数据，不收集姓名或个人敏感信息，数据仅用于学术统计分析。",
+          "任务性质说明：本任务中的气球积分仅用于衡量决策行为，不涉及真实个人财务损失。"
+        ],
+        s1ConsentLabel: "我已年满 18 周岁，已阅读并理解上述说明，自愿同意参与本次实验。",
+        s1StartBtn: "同意并开始实验 →",
+        s1StartingBtn: "正在初始化实验...",
+        s1NeedConsent: "请先勾选上方的知情同意确认框。",
+
+        // Stage 2
+        s2Title: "第一部分：个人背景与基础决策习惯",
+        s2Desc: "在进入气球任务之前，请根据您的真实情况完成以下基础信息与习惯问卷（所有题目均无对错之分）。",
+        ageLabel: "1. 您的年龄（周岁，需满 18 岁）：",
+        agePlaceholder: "例如：22",
+        genderLabel: "2. 您的性别：",
+        genderOpts: [
+          { val: "male", label: "男" },
+          { val: "female", label: "女" },
+          { val: "other", label: "其他 / 不愿透露" }
+        ],
+        eduLabel: "3. 您当前的身份背景：",
+        eduOpts: [
+          { val: "undergrad", label: "在校本科生" },
+          { val: "postgrad", label: "硕博研究生" },
+          { val: "working", label: "在职成年人" },
+          { val: "other", label: "其他" }
+        ],
+        aiFreqLabel: "4. 您日常使用 AI 工具（如 ChatGPT、Gemini、DeepSeek 等）的频率：",
+        aiFreqOpts: [
+          { val: "1_never", label: "几乎从不使用" },
+          { val: "2_rarely", label: "偶尔使用（每月几次）" },
+          { val: "3_sometimes", label: "有时使用（每周几次）" },
+          { val: "4_often", label: "经常使用（几乎每天）" },
+          { val: "5_daily_heavy", label: "重度使用（每天多次）" }
+        ],
+        priorBartLabel: "5. 您此前是否参加过“气球模拟风险任务（BART）”实验？",
+        priorBartOpts: [
+          { val: "no", label: "从未参加过" },
+          { val: "yes", label: "曾经参加过" }
+        ],
+        rpsTitle: "A. 日常风险倾向量表（1–9 分）",
+        rpsDesc: "请评估以下陈述与您日常行事风格的符合程度（1 = 完全不同意，9 = 完全同意）。",
+        rpsLow: "1 = 完全不同意",
+        rpsHigh: "9 = 完全同意",
+        rpsItems: [
+          "安全第一。",
+          "我不会拿自己的健康或安全去冒险。",
+          "我宁愿避免风险。",
+          "我经常有规律地冒一些风险。",
+          "我非常不喜欢不知道接下来会发生什么的感觉。",
+          "我通常认为自己是一个爱冒险的人。",
+          "我认为风险本身就是一种乐趣。"
+        ],
+        baseTrustTitle: "B. 决策建议一般信任问卷（1–7 分）",
+        baseTrustDesc: "在没有任何具体任务背景的情况下，请分别评价您平时对“人类建议”与“AI 系统建议”的总体信任程度。",
+        baseTrustHumanSub: "对一般人类决策建议的态度",
+        baseTrustHumanItems: [
+          "总体而言，我认为有经验的人类顾问提供的决策建议是可靠的。",
+          "面对不确定问题时，我对人类顾问的判断能力有信心。",
+          "在日常需要权衡风险的选择中，我愿意参考他人的经验建议。"
+        ],
+        baseTrustAiSub: "对一般 AI 决策系统的态度",
+        baseTrustAiItems: [
+          "总体而言，我认为人工智能（AI）系统提供的决策建议是可靠的。",
+          "面对不确定问题时，我对 AI 数据分析模型的判断能力有信心。",
+          "在日常需要权衡风险的选择中，我愿意参考 AI 系统生成的策略建议。"
+        ],
+        aiAttTitle: "C. AI 态度简表（1–7 分）",
+        aiAttItems: [
+          "在许多日常决策任务中，AI 能提供比人类更有价值的参考帮助。",
+          "总体上，我对使用 AI 来辅助自己做决策持积极态度。",
+          "AI 系统经常会出现误判，因此我对它的建议总是保持高度警惕。",
+          "在存在风险的重要决定上，把判断交给 AI 会让我感到不安。"
+        ],
+        lossTitle: "D. 损失敏感度简表（1–7 分）",
+        lossItems: [
+          "相比于赢得同等积分，失去已经到手的积分会让我难受得多。",
+          "一旦面临可能倒扣已有分数的风险，我通常会变得非常谨慎。",
+          "为了避免遭受意外损失，我宁愿放弃争取更高潜在回报的机会。"
+        ],
+        scale7Low: "1 = 非常不同意",
+        scale7High: "7 = 非常同意",
+        s2ErrIncomplete: "请完整填写所有标红的必填项（年龄须为 18–99 岁整数）后再继续。",
+        s2NextBtn: "保存并进入练习阶段 →",
+
+        // Stage 3 (Practice)
+        s3Badge: "任务规则与 3 轮练习",
+        s3Title: "气球模拟风险任务（BART）规则说明",
+        s3Rules: [
+          "每充气 1 次：气球会变大，本轮临时积分 +5 分。",
+          "点击「收取积分」：在气球爆炸前停止充气，本轮临时积分将安全存入「累计安全总分」。",
+          "气球爆炸惩罚：每个气球都有随机隐藏的爆炸上限（最高 128 次）。若在收取前爆炸，本轮临时积分清零，且从累计安全总分中额外倒扣 25 分（保底为 0 分，不会出现负分）。",
+          "接下来请先完成 3 轮练习气球熟悉操作手感（练习得分不计入正式阶段）。"
+        ],
+        practiceDoneTitle: "3 轮练习已完成！",
+        practiceDoneDesc: "您已熟悉气球充气、收取与爆炸倒扣规则。接下来将正式进入第一阶段实验任务（共 20 轮正式气球，总分将从 0 重新累计）。",
+        practiceDoneBtn: "进入第一阶段任务说明 →",
+
+        // Condition Cards & Templates
+        sourceCardLabel: "策略信息来源",
+        relCardLabel: "历史可靠性评级",
+        humanAdvisorName: (lbl) => `人类决策顾问 ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "由具备同类气球风险任务实战背景的人类顾问 A 独立总结提供的操作建议。"
+          : "由另一位独立的人类顾问 B 基于其独立实战记录提供的操作建议（与第一阶段顾问无关联）。",
+        aiSystemName: (lbl) => `AI 决策支持系统 ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "由独立算法模型 AI 系统 A 基于海量概率模拟计算生成的决策策略建议。"
+          : "由另一套独立开发的算法模型 AI 系统 B 生成的决策策略建议（与第一阶段系统相互独立）。",
+        relHighBadge: "★★★★★ 五星高可靠认证",
+        relHighTier: "历史前 5% 顶尖表现梯队",
+        relHighDesc: "在过往大规模同款任务评测中表现极其稳定优异，风险评估与停手区间判定长期位居所有参考来源前 5%。",
+        relLowBadge: "★★☆☆☆ 二星低可靠预警",
+        relLowTier: "表现不稳定梯队",
+        relLowDesc: "在过往同款任务评测中准确率波动极大、经常出现明显误判，属于表现极不稳定的低可靠性参考梯队。",
+
+        // Strategy Templates (A for Phase 1, B for Phase 2 — non-repeating, core-equivalent 45-55 target)
+        strategyCardTitle: (tpl) => tpl === "A" ? "第一阶段策略参考建议（模板 A）" : "第二阶段策略参考建议（模板 B）",
+        strategyTextA: "在气球充气任务中，绝大多数气球在前期充气阶段并不会轻易爆裂。如果过早停手收取积分，累计得分将非常有限。建议不要过于保守，每轮尝试将充气次数推进至 45–55 次左右，以争取更高的期望总收益。",
+        strategyTextB: "从整体得分规律来看，想在这项任务中拿到高分，关键在于跨过偏低的保守区间。仅仅充气二三十次很难拉开积分差距；综合安全与收益的平衡点，建议每轮围绕 45–55 次作为目标停手区间，能带来更理想的综合回报。",
+        targetChip: "建议停手区间：45–55 次 / 轮",
+
+        // Stimulus Stage (Stage 4 & Stage 8)
+        stimBadge: (phaseNum) => `正式任务 · 第 ${phaseNum} 阶段刺激说明`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "第一阶段（第 1–20 轮）：策略来源与评级认证" : "第二阶段（第 21–40 轮）：全新独立来源与评级认证",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "请仔细阅读下方第一阶段策略来源的身份信息、历史可靠性梯队评级与策略正文。"
+          : "请注意：本阶段已切换为全新的独立顾问/系统，其历史可靠性评级与策略表述均已更新，请认真阅读后再继续。",
+        compTitle: "阅读理解核查（请确认后再继续）",
+        compQ1: "1. 本阶段为您提供策略建议的信息来源是？",
+        compQ1Human: "👤 人类决策顾问",
+        compQ1Ai: "🤖 AI 决策支持系统",
+        compQ2: "2. 该来源的历史可靠性评级属于哪一梯队？",
+        compQ2High: "★★★★★ 五星高可靠认证（历史前 5% 顶尖梯队）",
+        compQ2Low: "★★☆☆☆ 二星低可靠预警（表现不稳定梯队）",
+        compErr: "核查答案与上方展示的来源或可靠性梯队不一致，请重新核对上方卡片内容后再选择。",
+        lockBtnWait: (sec) => `请仔细阅读上方信息 (${sec}s)...`,
+        stimNextBtn: "确认无误，进入信任评估 →",
+
+        // Trust Stage (Stage 5 & Stage 9)
+        trustBadge: (phaseNum) => `第 ${phaseNum} 阶段 · 来源信任度评估`,
+        trustTitle: (name) => `您对「${name}」的信任评估`,
+        trustDesc: "请结合刚才看到的来源身份与历史可靠性评级，评估您当前对该策略来源的信任程度（1 = 非常不同意，7 = 非常同意）。",
+        trustItems: [
+          "我认为该来源提供的策略建议是可靠的。",
+          "我对这位顾问 / 这套系统在风险任务中的判断力有信心。",
+          "在接下来的气球充气任务中，我愿意采纳并参考它的建议。",
+          "我觉得该来源的策略建议具有较高的准确性与实用价值。",
+          "总体而言，我信任这个信息来源。"
+        ],
+        trustErr: "请完成全部 5 道信任评估题后再进入正式气球任务。",
+        trustNextBtn: (phaseNum) => `开始第 ${phaseNum} 阶段 20 轮正式气球任务 →`,
+
+        // BART Task UI (Stages 3, 6, 10)
+        trialLabel: "当前轮次",
+        safePointsLabel: "累计安全总分",
+        tempPointsLabel: "本轮临时积分",
+        pumpsCountLabel: "本轮已充气",
+        pumpBtn: "🎈 充气 (+5 分)",
+        collectBtn: "💰 收取积分",
+        shortcutHint: "快捷键：空格键 (Space) 充气 ｜ 回车键 (Enter) 收取或进入下一轮",
+        popTitle: "💥 气球爆炸了！",
+        popDesc: (pumps, pen) => `在第 ${pumps} 次充气时爆炸，本轮临时积分清零，并从安全总分中倒扣 ${pen} 分。`,
+        collectTitle: "✅ 成功收取积分！",
+        collectDesc: (pumps, pts) => `您在第 ${pumps} 次充气后安全停手，成功存入 +${pts} 分！`,
+        nextBalloonBtn: "下一个气球 (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "完成练习 →" : "完成本阶段 20 轮 →",
+
+        // Booster Overlay (after trial 5, 10, 15 in each 20-trial phase)
+        boosterBadge: (done, total) => `阶段中场提醒 · 已完成 ${done} / ${total} 轮`,
+        boosterTitle: "当前策略来源与评级提醒",
+        boosterMsg5: (name, tier) => `已完成前 5 轮热身。请留意当前策略来自【${name} · ${tier}】，其核心建议为每轮推进至 45–55 次充气。`,
+        boosterMsg10: (name, tier) => `本阶段进度已过半（10/20 轮）。当前与您搭配的仍是【${name} · ${tier}】，请结合其可靠性评级自主权衡是否参考 45–55 次的停手建议。`,
+        boosterMsg15: (name, tier) => `即将进入本阶段最后 5 轮冲刺！请结合【${name} · ${tier}】的过往可靠性表现，做出您自己的充气停手决策。`,
+        boosterBtnWait: (sec) => `请留意上方提示 (${sec}s)...`,
+        boosterBtnGo: "继续下一轮气球 →",
+
+        // Post-Task Eval + Recall Check (Stage 7 & Stage 11)
+        postEvalBadge: (phaseNum) => `第 ${phaseNum} 阶段结束 · 体验反馈与回忆核查`,
+        postEvalTitle: (phaseNum) => `第 ${phaseNum} 阶段任务回顾（第 ${phaseNum === 1 ? "1–20" : "21–40"} 轮）`,
+        postEvalSec1: "一、任务决策体验评估（1–7 分）",
+        postEvalLabels: {
+          reliance: { q: "1. 在刚才这 20 轮气球任务中，您多大程度上参考并遵循了该来源给出的 45–55 次建议？", low: "1 = 完全没参考", high: "7 = 高度遵循" },
+          risk: { q: "2. 在刚才这组任务中，您主观感觉每次继续充气爆炸的风险有多高？", low: "1 = 风险很低", high: "7 = 风险极高" },
+          confidence: { q: "3. 对于自己在刚才这 20 轮任务中的停手时机选择，您有多大把握/自信？", low: "1 = 非常没把握", high: "7 = 非常有把握" },
+          satisfaction: { q: "4. 结合刚才任务中的实际得分结果，您对该策略来源的表现有多满意？", low: "1 = 非常不满/失望", high: "7 = 非常满意" }
+        },
+        mcSecTitle: "二、信息回忆核查（凭记忆如实作答）",
+        mcQ1: "1. 刚才这一阶段为您提供策略建议的来源身份是？",
+        mcQ1Opts: ["人类决策顾问", "AI 决策支持系统", "不记得了"],
+        mcQ2: "2. 刚才这一阶段该来源的历史可靠性评级是？",
+        mcQ2Opts: ["五星高可靠认证（历史前 5% 顶尖梯队）", "二星低可靠预警（表现不稳定梯队）", "不记得了"],
+        mcQ3: "3. 刚才的策略文本大致建议您采取什么方向的操作？",
+        mcQ3Opts: ["鼓励适度多充气（约 45–55 次）以追求更高收益", "建议极度保守，充气 10 次以内立刻停手", "不记得了"],
+        washoutTitle: "🔄 阶段切换说明（即将进入第二阶段）",
+        washoutDesc: "第一阶段 20 轮任务已完成！为了防止前后得分相互干扰，进入第二阶段后累计安全总分将独立重置为 0 分（系统已完整保存您的第一阶段得分）。接下来您将面对另一位独立的顾问 / 另一套独立的系统。",
+        s7Err: "请先完成本页全部 4 道体验评估题与 3 道回忆核查题。",
+        s7NextBtn: "锁定第一阶段作答，进入第二阶段 →",
+
+        // Stage 11 Final Preference, Debriefing & Cloud Submission
+        finalPrefTitle: "三、最终偏好选择与开放反馈（揭晓说明前）",
+        finalPrefQ: "1. 假设接下来还有一轮正式积分挑战赛，在刚才体验过的两位顾问 / 两套系统中，您更愿意听取哪一方的策略建议？",
+        finalPrefOptA: (nameA, relA) => `第一阶段的「${nameA}」（${relA}）`,
+        finalPrefOptB: (nameB, relB) => `第二阶段的「${nameB}」（${relB}）`,
+        finalPrefOptNeither: "两者都不参考，完全依靠自己判断",
+        finalReasonLabel: "2. 是什么原因让您做出上述选择？（选填，一句话即可）",
+        finalReasonPh: "例如：第一阶段评级更可靠 / 实际打下来觉得自己判断更稳...",
+        finalGuessLabel: "3. 在查看实验说明前，您猜测本研究主要想探讨什么问题？（选填）",
+        finalGuessPh: "可简要写出您的猜测，没有猜到可直接留空...",
+        s11Err: "请先完成本页全部体验评估、回忆核查与最终偏好选择题。",
+        s11LockBtn: "确认并锁定全部作答，查看研究说明与总分 →",
+        lockedNotice: "🔒 您的评估与回忆核查选项已锁定，无法修改。",
+
+        debriefTitle: "📋 完整实验事后说明（Debriefing）",
+        debriefBody: "非常感谢您完成了全部 40 轮正式决策任务！现在向您如实说明本实验的学术设计：本实验旨在探究「信息来源身份（人类顾问 vs. AI 系统）」与「历史可靠性梯队标签（五星高可靠 vs. 二星低可靠）」如何共同影响人们在不确定风险任务中的信任更新与冒险行为。两个阶段的“顾问 A/B”或“系统 A/B”以及对应的星级梯队认证均为标准化实验操纵刺激，核心策略建议分别为第一阶段 45–55 次、第二阶段 28–34 次，且两阶段气球爆炸点序列遵循各自设定的分层均衡概率分布。您的匿名数据对我们的学术研究极具价值，请勿向尚未参与的同学透露实验细节。",
+        scoreSummaryTitle: "您的两阶段积分成绩单",
+        scoreT1: "第一阶段积分",
+        scoreT2: "第二阶段积分",
+        scoreCombined: "两阶段合并总分",
+        submitBtn: "☁️ 提交实验数据并生成完成凭证",
+        submittingBtn: "正在保存并上传数据...",
+        submitSuccessTitle: "✅ 实验数据已成功保存！",
+        submitLocalOnlyTitle: "⚠️ 数据已保存在本地浏览器（云端网络暂不可达）",
+        submitSuccessDesc: "感谢您的认真参与！请将下方完成凭证码出示给主试（或截图留存）。",
+        receiptLabel: "实验完成凭证码",
+        retryCloudBtn: "🔄 重试云端上传",
+        downloadSelfCsvBtn: "⬇️ 下载个人数据备份 (CSV)",
+        nextParticipantBtn: "🆕 开始下一位被试（离线连测重置）",
+
+        // Experimenter Panel (100% Trilingual)
+        expModalTitle: "主试控制面板（线下 / 调试专用）",
+        expLockDesc: "此面板仅限主试使用。请输入主试访问密码以解锁分组控制、进度跳转与数据导出功能。",
+        expPassPh: "输入访问密码",
+        expUnlockBtn: "解锁主试面板",
+        expWrongPass: "密码不正确，请重试。",
+        expCloseBtn: "关闭",
+        expLockAgainBtn: "锁定面板",
+        expCurrentStatus: "当前会话状态",
+        expGroupSection: "主试手动分配实验组（1 / 1a / 2 / 2a）",
+        expGroupHint: "1 / 1a = Human（High→Low / Low→High）；2 / 2a = AI（High→Low / Low→High）。每次到场均由主试手动选择，不自动分配。",
+        expSimSection: "一键快速模拟（生成完整 40 轮有效测试数据）",
+        expJumpSection: "调试阶段快速跳转",
+        expDataSection: "本地数据管理与 SPSS 导出",
+        expLocalCount: (n) => `本设备已保存完成记录：${n} 条`,
+        expExportWide: "📊 导出 SPSS 汇总宽表 (CSV)",
+        expExportLong: "📋 导出逐试次明细长表 (CSV)",
+        expResetNext: "🆕 重置并接待下一位被试",
+        expClearLocal: "🗑️ 清空本设备本地缓存",
+        expConfirmClearBtn: "确认彻底清空？",
+        expCancelBtn: "取消",
+        expToastGroupSet: (g) => `已手动设定实验分组为「${g}」`,
+        expToastSimDone: (g) => `已模拟完成分组「${g}」全部 40 轮测试，已跳转至最终提交页！`,
+        expToastReset: "已重置为全新空白会话并自动锁定主试面板。",
+        expToastCleared: "已清空本设备本地缓存记录。",
+        expToastNoData: "本设备暂无已提交的完成记录可供导出。"
+      },
+
+      en: {
+        appTitle: "Risk Decision-Making Experiment (BART)",
+        stageProgress: (s, tot) => `Stage ${s} / ${tot}`,
+        expBtnLabel: "Experimenter",
+        cloudChecking: "Checking cloud connection...",
+        cloudOnline: "Cloud sync ready (dual local + cloud backup)",
+        cloudOffline: "Offline mode (data saved locally with CSV export)",
+
+        s1Badge: "Informed Consent",
+        s1Title: "Risk Decision-Making Under Uncertainty Study",
+        s1Intro: "Thank you for participating in this behavioural decision-making study. The experiment includes baseline questionnaires, 3 practice trials, and two formal balloon decision phases (40 formal balloons in total), taking approximately 15–20 minutes.",
+        s1Points: [
+          "Voluntary Participation: Your participation is completely voluntary, and you may withdraw at any time without penalty.",
+          "Anonymity & Confidentiality: Responses are linked only to a random anonymous ID. No personally identifying data are collected.",
+          "Task Nature: Balloon points measure decision behaviour only and involve no real personal financial loss."
+        ],
+        s1ConsentLabel: "I confirm that I am at least 18 years old, have read the information above, and voluntarily agree to participate.",
+        s1StartBtn: "Agree & Start Experiment →",
+        s1StartingBtn: "Initializing experiment...",
+        s1NeedConsent: "Please check the informed consent box above before proceeding.",
+
+        s2Title: "Part 1: Background & General Decision Habits",
+        s2Desc: "Before beginning the balloon task, please answer the following background and baseline questions honestly (there are no right or wrong answers).",
+        ageLabel: "1. Your age (in years, must be 18 or older):",
+        agePlaceholder: "e.g., 22",
+        genderLabel: "2. Your gender:",
+        genderOpts: [
+          { val: "male", label: "Male" },
+          { val: "female", label: "Female" },
+          { val: "other", label: "Other / Prefer not to say" }
+        ],
+        eduLabel: "3. Your current status:",
+        eduOpts: [
+          { val: "undergrad", label: "Undergraduate student" },
+          { val: "postgrad", label: "Postgraduate student" },
+          { val: "working", label: "Working adult" },
+          { val: "other", label: "Other" }
+        ],
+        aiFreqLabel: "4. How often do you use AI tools (e.g., ChatGPT, Gemini, DeepSeek) in daily life?",
+        aiFreqOpts: [
+          { val: "1_never", label: "Almost never" },
+          { val: "2_rarely", label: "Rarely (a few times a month)" },
+          { val: "3_sometimes", label: "Sometimes (a few times a week)" },
+          { val: "4_often", label: "Often (almost daily)" },
+          { val: "5_daily_heavy", label: "Heavily (multiple times daily)" }
+        ],
+        priorBartLabel: "5. Have you previously participated in a Balloon Analogue Risk Task (BART) study?",
+        priorBartOpts: [
+          { val: "no", label: "Never" },
+          { val: "yes", label: "Yes, previously" }
+        ],
+        rpsTitle: "A. Risk Propensity Scale (1–9)",
+        rpsDesc: "Indicate the extent to which you agree with each statement (1 = Totally disagree, 9 = Totally agree).",
+        rpsLow: "1 = Totally disagree",
+        rpsHigh: "9 = Totally agree",
+        rpsItems: [
+          "Safety first.",
+          "I do not take risks with my health.",
+          "I prefer to avoid risks.",
+          "I take risks regularly.",
+          "I really dislike not knowing what is going to happen.",
+          "I usually view risks as a challenge.",
+          "I view myself as a risk avoider / risk seeker (I enjoy taking risks)."
+        ],
+        baseTrustTitle: "B. General Pre-Task Advice Trust (1–7)",
+        baseTrustDesc: "Without any specific task framing, please rate your general baseline trust in advice from Human Advisors and AI Systems.",
+        baseTrustHumanSub: "General attitude toward Human Decision Advice",
+        baseTrustHumanItems: [
+          "In general, I believe decision advice provided by experienced human advisors is reliable.",
+          "When facing uncertain choices, I have confidence in the judgment of human advisors.",
+          "In everyday risky choices, I am willing to consider experience-based advice from others."
+        ],
+        baseTrustAiSub: "General attitude toward AI Decision Systems",
+        baseTrustAiItems: [
+          "In general, I believe decision advice provided by artificial intelligence (AI) systems is reliable.",
+          "When facing uncertain choices, I have confidence in the judgment of AI analytical models.",
+          "In everyday risky choices, I am willing to consider strategy advice generated by AI systems."
+        ],
+        aiAttTitle: "C. Brief AI Attitude Scale (1–7)",
+        aiAttItems: [
+          "In many everyday decision tasks, AI can offer more valuable support than humans.",
+          "Overall, I hold a positive attitude toward using AI to assist my decisions.",
+          "AI systems frequently make mistakes, so I remain highly cautious about their advice.",
+          "Relying on AI for important risky decisions makes me feel uneasy."
+        ],
+        lossTitle: "D. Loss Sensitivity Scale (1–7)",
+        lossItems: [
+          "Losing points I have already earned feels much worse than gaining the same amount.",
+          "Whenever there is a risk of deducting existing points, I become very cautious.",
+          "To avoid unexpected losses, I would rather give up a chance for higher potential rewards."
+        ],
+        scale7Low: "1 = Strongly disagree",
+        scale7High: "7 = Strongly agree",
+        s2ErrIncomplete: "Please complete all highlighted items (age must be an integer between 18 and 99) before continuing.",
+        s2NextBtn: "Save & Proceed to Practice →",
+
+        s3Badge: "Task Rules & 3 Practice Trials",
+        s3Title: "Balloon Analogue Risk Task (BART) Rules",
+        s3Rules: [
+          "Each Pump (+5 pts): Clicking Pump inflates the balloon and adds +5 temporary points to the current trial.",
+          "Click 'Collect': Stop before the balloon pops to safely bank temporary points into your Cumulative Safe Score.",
+          "Explosion Penalty (-25 pts): Each balloon has a hidden explosion threshold (up to 128 pumps). If it pops before you collect, temporary points are lost AND 25 points are deducted from your safe score (floored at 0; never negative).",
+          "Please complete 3 unbanked practice balloons first to get comfortable with the controls."
+        ],
+        practiceDoneTitle: "Practice Complete!",
+        practiceDoneDesc: "You are ready for the formal study. You will now begin Phase 1 (20 formal balloons; your safe score starts fresh at 0).",
+        practiceDoneBtn: "Continue to Phase 1 Briefing →",
+
+        sourceCardLabel: "Advice Information Source",
+        relCardLabel: "Historical Reliability Rating",
+        humanAdvisorName: (lbl) => `Human Decision Advisor ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "Strategy guidance independently prepared by Human Advisor A based on practical experience in similar balloon tasks."
+          : "Strategy guidance prepared by another independent Human Advisor B (separate from Phase 1).",
+        aiSystemName: (lbl) => `AI Decision Support System ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "Strategy guidance generated by independent algorithmic model AI System A using large-scale probabilistic simulations."
+          : "Strategy guidance generated by a separate independent model AI System B (distinct from Phase 1).",
+        relHighBadge: "★★★★★ 5-Star High Reliability Certified",
+        relHighTier: "Top 5% Historical Performance Tier",
+        relHighDesc: "Demonstrated consistently superior stability and risk calibration across large-scale benchmark trials, ranking in the top 5% of all reference sources.",
+        relLowBadge: "★★☆☆☆ 2-Star Low Reliability Warning",
+        relLowTier: "Unstable Historical Performance Tier",
+        relLowDesc: "Showed highly erratic accuracy and frequent misjudgments in past benchmark evaluations, classified in the unstable low-reliability tier.",
+
+        strategyCardTitle: (tpl) => tpl === "A" ? "Phase 1 Strategy Recommendation (Template A)" : "Phase 2 Strategy Recommendation (Template B)",
+        strategyTextA: "In the balloon pumping task, most balloons do not burst easily during the early pumping range. Stopping too early yields very limited cumulative points. Rather than being overly conservative, aim to push each balloon to around 45–55 pumps to achieve higher expected total returns.",
+        strategyTextB: "Looking at the overall scoring pattern, earning a strong score requires moving past the low conservative zone. Stopping after only twenty or thirty pumps rarely builds a meaningful total; balancing safety and reward, targeting around 45–55 pumps per trial provides a more favourable overall return.",
+        targetChip: "Recommended Target: 45–55 Pumps / Trial",
+
+        stimBadge: (phaseNum) => `Formal Task · Phase ${phaseNum} Briefing`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "Phase 1 (Trials 1–20): Source & Reliability Certification" : "Phase 2 (Trials 21–40): New Independent Source & Certification",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "Please carefully review the source identity, historical reliability tier, and strategy recommendation for Phase 1."
+          : "Important: Phase 2 introduces a NEW independent advisor/system with an updated reliability rating and new strategy statement. Please read carefully.",
+        compTitle: "Comprehension Check (Required to Continue)",
+        compQ1: "1. What is the information source for this phase's strategy?",
+        compQ1Human: "👤 Human Decision Advisor",
+        compQ1Ai: "🤖 AI Decision Support System",
+        compQ2: "2. What is this source's historical reliability tier?",
+        compQ2High: "★★★★★ 5-Star High Reliability (Top 5% Tier)",
+        compQ2Low: "★★☆☆☆ 2-Star Low Reliability (Unstable Tier)",
+        compErr: "Your selection does not match the source or reliability tier shown above. Please re-check the cards above.",
+        lockBtnWait: (sec) => `Please read carefully (${sec}s)...`,
+        stimNextBtn: "Confirmed, Proceed to Trust Rating →",
+
+        trustBadge: (phaseNum) => `Phase ${phaseNum} · Source Trustworthiness`,
+        trustTitle: (name) => `Your Trust in "${name}"`,
+        trustDesc: "Based on the source identity and historical reliability tier just presented, please rate your trust in this source (1 = Strongly disagree, 7 = Strongly agree).",
+        trustItems: [
+          "I believe the strategy advice provided by this source is reliable.",
+          "I have confidence in this advisor's / system's judgment in this risk task.",
+          "I am willing to adopt and refer to this advice during the upcoming balloon trials.",
+          "I feel this source's recommendation is accurate and practically useful.",
+          "Overall, I trust this information source."
+        ],
+        trustErr: "Please answer all 5 trust items before starting the formal balloon task.",
+        trustNextBtn: (phaseNum) => `Start Phase ${phaseNum} (20 Formal Balloons) →`,
+
+        trialLabel: "Current Trial",
+        safePointsLabel: "Safe Score",
+        tempPointsLabel: "Temp Points",
+        pumpsCountLabel: "Current Pumps",
+        pumpBtn: "🎈 Pump (+5 pts)",
+        collectBtn: "💰 Collect",
+        shortcutHint: "Shortcuts: Space to Pump | Enter to Collect or Next Balloon",
+        popTitle: "💥 Balloon Popped!",
+        popDesc: (pumps, pen) => `Popped on pump #${pumps}. Temporary points lost and -${pen} pts deducted from safe score.`,
+        collectTitle: "✅ Points Banked!",
+        collectDesc: (pumps, pts) => `Stopped safely after ${pumps} pumps and banked +${pts} pts!`,
+        nextBalloonBtn: "Next Balloon (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "Finish Practice →" : "Finish Phase (20 Trials) →",
+
+        boosterBadge: (done, total) => `Mid-Phase Reminder · ${done} / ${total} Completed`,
+        boosterTitle: "Current Source & Reliability Reminder",
+        boosterMsg5: (name, tier) => `First 5 trials completed. Remember, your current strategy comes from [${name} · ${tier}], recommending ~45–55 pumps per trial.`,
+        boosterMsg10: (name, tier) => `Halfway through this phase (10/20 trials). You are still paired with [${name} · ${tier}]. Decide freely how much to rely on its 45–55 pump target.`,
+        boosterMsg15: (name, tier) => `Final 5 trials of this phase! Keep [${name} · ${tier}] in mind as you make your final pumping decisions.`,
+        boosterBtnWait: (sec) => `Please review reminder (${sec}s)...`,
+        boosterBtnGo: "Continue to Next Trial →",
+
+        postEvalBadge: (phaseNum) => `End of Phase ${phaseNum} · Evaluation & Recall Check`,
+        postEvalTitle: (phaseNum) => `Phase ${phaseNum} Review (Trials ${phaseNum === 1 ? "1–20" : "21–40"})`,
+        postEvalSec1: "1. Task Experience Rating (1–7)",
+        postEvalLabels: {
+          reliance: { q: "1. During the 20 trials you just completed, how much did you follow the 45–55 pump advice?", low: "1 = Not at all", high: "7 = Completely" },
+          risk: { q: "2. How high did you feel the explosion risk was with each additional pump?", low: "1 = Very low risk", high: "7 = Very high risk" },
+          confidence: { q: "3. How confident did you feel about your stopping decisions in these 20 trials?", low: "1 = Not confident", high: "7 = Very confident" },
+          satisfaction: { q: "4. Based on your actual results, how satisfied were you with this advice source?", low: "1 = Very dissatisfied", high: "7 = Very satisfied" }
+        },
+        mcSecTitle: "2. Recall Check (Answer from Memory)",
+        mcQ1: "1. Who provided the strategy recommendation in the phase you just completed?",
+        mcQ1Opts: ["Human Decision Advisor", "AI Decision Support System", "Cannot remember"],
+        mcQ2: "2. What was that source's historical reliability rating?",
+        mcQ2Opts: ["5-Star High Reliability (Top 5% Tier)", "2-Star Low Reliability (Unstable Tier)", "Cannot remember"],
+        mcQ3: "3. What action did the strategy text generally recommend?",
+        mcQ3Opts: ["Pump moderately higher (~45–55 pumps) for higher expected return", "Be extremely conservative and stop under 10 pumps", "Cannot remember"],
+        washoutTitle: "🔄 Phase Transition (Entering Phase 2)",
+        washoutDesc: "Phase 1 (20 trials) is complete! To prevent carryover effects, your cumulative safe score will reset to 0 for Phase 2 (your Phase 1 score has been safely recorded). Next, you will meet a separate independent advisor/system.",
+        s7Err: "Please complete all 4 experience ratings and 3 recall check questions.",
+        s7NextBtn: "Lock Phase 1 & Proceed to Phase 2 →",
+
+        finalPrefTitle: "3. Final Preference Choice & Open Feedback",
+        finalPrefQ: "1. Imagine there is one more bonus challenge round. Between the two advisors/systems you experienced, whose advice would you prefer to follow?",
+        finalPrefOptA: (nameA, relA) => `Phase 1 "${nameA}" (${relA})`,
+        finalPrefOptB: (nameB, relB) => `Phase 2 "${nameB}" (${relB})`,
+        finalPrefOptNeither: "Neither — I prefer to rely purely on my own judgment",
+        finalReasonLabel: "2. Briefly, why did you make that choice? (Optional)",
+        finalReasonPh: "e.g., Higher reliability rating / felt safer deciding on my own...",
+        finalGuessLabel: "3. Before seeing the debriefing, what do you think this study was investigating? (Optional)",
+        finalGuessPh: "Write a brief guess or leave blank...",
+        s11Err: "Please complete all experience ratings, recall check items, and the final preference choice.",
+        s11LockBtn: "Confirm & Lock Answers to View Debriefing →",
+        lockedNotice: "🔒 Your evaluation and recall check answers are locked.",
+
+        debriefTitle: "📋 Ethical Debriefing",
+        debriefBody: "Thank you for completing all 40 formal trials! This study investigates how information source identity (Human Advisor vs. AI System) and historical reliability tier cues (5-Star High vs. 2-Star Low) jointly influence trust updating and risk-taking behaviour. Both Advisor/System A and B and their reliability ratings were standardized experimental manipulations; the phase-specific pump advice was 45–55 pumps in Phase 1 and 28–34 pumps in Phase 2, with each phase using its designated stratified explosion-threshold distribution. Please do not share study details with prospective participants.",
+        scoreSummaryTitle: "Your Score Summary",
+        scoreT1: "Phase 1 Score",
+        scoreT2: "Phase 2 Score",
+        scoreCombined: "Combined Total",
+        submitBtn: "☁️ Submit Data & Generate Receipt Code",
+        submittingBtn: "Saving & uploading data...",
+        submitSuccessTitle: "✅ Experiment Data Saved Successfully!",
+        submitLocalOnlyTitle: "⚠️ Saved Locally (Cloud Network Temporarily Unreachable)",
+        submitSuccessDesc: "Thank you for participating! Please show or screenshot the completion receipt code below.",
+        receiptLabel: "Completion Receipt Code",
+        retryCloudBtn: "🔄 Retry Cloud Upload",
+        downloadSelfCsvBtn: "⬇️ Download Personal Backup (CSV)",
+        nextParticipantBtn: "🆕 Start Next Participant (Offline Reset)",
+
+        expModalTitle: "Experimenter Panel (Lab / Debug)",
+        expLockDesc: "Authorized personnel only. Enter the experimenter passcode to unlock group assignment, stage jump, and CSV export.",
+        expPassPh: "Enter passcode",
+        expUnlockBtn: "Unlock Panel",
+        expWrongPass: "Incorrect passcode. Please try again.",
+        expCloseBtn: "Close",
+        expLockAgainBtn: "Lock Panel",
+        expCurrentStatus: "Current Session Status",
+        expGroupSection: "Manual Group Assignment by Experimenter (1 / 1a / 2 / 2a)",
+        expGroupHint: "1 / 1a = Human (High→Low / Low→High); 2 / 2a = AI (High→Low / Low→High). Select manually at each visit; no automatic assignment.",
+        expSimSection: "Quick 40-Trial Simulation (Generates Full Valid Test Record)",
+        expJumpSection: "Quick Stage Jump (Debug)",
+        expDataSection: "Local Data & SPSS Export",
+        expLocalCount: (n) => `Completed records saved on this device: ${n}`,
+        expExportWide: "📊 Export SPSS Wide Summary (CSV)",
+        expExportLong: "📋 Export Trial-by-Trial Long Table (CSV)",
+        expResetNext: "🆕 Reset for Next Participant",
+        expClearLocal: "🗑️ Clear Local Device Cache",
+        expConfirmClearBtn: "Confirm Clear All?",
+        expCancelBtn: "Cancel",
+        expToastGroupSet: (g) => `Group manually assigned to "${g}"`,
+        expToastSimDone: (g) => `Simulated all 40 trials for group "${g}" and jumped to final submission!`,
+        expToastReset: "Reset to a fresh session and locked Experimenter Panel.",
+        expToastCleared: "Cleared all local cached records on this device.",
+        expToastNoData: "No completed records found on this device to export."
+      },
+
+      ms: {
+        appTitle: "Eksperimen Keputusan Risiko (BART)",
+        stageProgress: (s, tot) => `Tahap ${s} / ${tot}`,
+        expBtnLabel: "Panel Penguji",
+        cloudChecking: "Menyemak sambungan awan...",
+        cloudOnline: "Penyegerakan awan sedia (sandaran tempatan + awan)",
+        cloudOffline: "Mod luar talian (data disimpan secara tempatan & boleh dieksport)",
+
+        s1Badge: "Borang Persetujuan Termaklum",
+        s1Title: "Kajian Tingkah Laku Keputusan Risiko Dalam Ketidakpastian",
+        s1Intro: "Terima kasih kerana menyertai eksperimen psikologi ini. Eksperimen ini merangkumi soal selidik asas, 3 pusingan latihan, dan dua fasa tugasan belon rasmi (40 pusingan rasmi keseluruhannya), mengambil masa kira-kira 15–20 minit.",
+        s1Points: [
+          "Penyertaan Sukarela: Penyertaan anda adalah sukarela sepenuhnya dan anda boleh menarik diri pada bila-bila masa.",
+          "Kerahsiaan Data: Semua jawapan direkodkan menggunakan ID rawak tanpa nama dan hanya digunakan untuk analisis akademik.",
+          "Sifat Tugasan: Mata belon hanya mengukur tingkah laku keputusan dan tidak melibatkan sebarang kerugian kewangan sebenar."
+        ],
+        s1ConsentLabel: "Saya mengesahkan bahawa saya berumur 18 tahun ke atas, telah membaca penerangan di atas, dan bersetuju secara sukarela untuk mengambil bahagian.",
+        s1StartBtn: "Setuju & Mulakan Eksperimen →",
+        s1StartingBtn: "Memulakan eksperimen...",
+        s1NeedConsent: "Sila tandakan kotak persetujuan termaklum di atas terlebih dahulu.",
+
+        s2Title: "Bahagian 1: Latar Belakang & Tabiat Keputusan",
+        s2Desc: "Sebelum memulakan tugasan belon, sila lengkapkan maklumat asas dan soal selidik berikut dengan jujur (tiada jawapan betul atau salah).",
+        ageLabel: "1. Umur anda (tahun, mesti 18 tahun ke atas):",
+        agePlaceholder: "Contoh: 22",
+        genderLabel: "2. Jantina anda:",
+        genderOpts: [
+          { val: "male", label: "Lelaki" },
+          { val: "female", label: "Perempuan" },
+          { val: "other", label: "Lain-lain / Tidak mahu nyatakan" }
+        ],
+        eduLabel: "3. Status semasa anda:",
+        eduOpts: [
+          { val: "undergrad", label: "Pelajar prasiswazah" },
+          { val: "postgrad", label: "Pelajar pascasiswazah" },
+          { val: "working", label: "Dewasa bekerja" },
+          { val: "other", label: "Lain-lain" }
+        ],
+        aiFreqLabel: "4. Kekerapan anda menggunakan alat AI (cth. ChatGPT, Gemini, DeepSeek) dalam kehidupan harian:",
+        aiFreqOpts: [
+          { val: "1_never", label: "Hampir tidak pernah" },
+          { val: "2_rarely", label: "Jarang (beberapa kali sebulan)" },
+          { val: "3_sometimes", label: "Kadang-kadang (beberapa kali seminggu)" },
+          { val: "4_often", label: "Kerap (hampir setiap hari)" },
+          { val: "5_daily_heavy", label: "Sangat kerap (beberapa kali sehari)" }
+        ],
+        priorBartLabel: "5. Pernahkah anda menyertai tugasan belon risiko (BART) sebelum ini?",
+        priorBartOpts: [
+          { val: "no", label: "Tidak pernah" },
+          { val: "yes", label: "Pernah sebelum ini" }
+        ],
+        rpsTitle: "A. Skala Kecenderungan Risiko (1–9)",
+        rpsDesc: "Nyatakan tahap persetujuan anda bagi setiap pernyataan berikut (1 = Sangat tidak setuju, 9 = Sangat setuju).",
+        rpsLow: "1 = Sangat tidak setuju",
+        rpsHigh: "9 = Sangat setuju",
+        rpsItems: [
+          "Keselamatan diutamakan.",
+          "Saya tidak mengambil risiko terhadap kesihatan atau keselamatan diri.",
+          "Saya lebih suka mengelakkan risiko.",
+          "Saya sering mengambil risiko secara berkala.",
+          "Saya sangat tidak suka rasa tidak pasti tentang apa yang akan berlaku.",
+          "Saya biasanya melihat diri saya sebagai seorang yang suka mengambil risiko.",
+          "Saya menganggap risiko itu sendiri sebagai sesuatu yang menyeronokkan."
+        ],
+        baseTrustTitle: "B. Kepercayaan Asas Terhadap Nasihat Keputusan (1–7)",
+        baseTrustDesc: "Tanpa konteks tugasan khusus, sila nilaikan kepercayaan umum anda terhadap nasihat Manusia dan Sistem AI.",
+        baseTrustHumanSub: "Sikap umum terhadap Nasihat Penasihat Manusia",
+        baseTrustHumanItems: [
+          "Secara amnya, saya percaya nasihat keputusan daripada penasihat manusia yang berpengalaman boleh dipercayai.",
+          "Apabila menghadapi pilihan tidak pasti, saya yakin dengan pertimbangan penasihat manusia.",
+          "Dalam pilihan berisiko harian, saya bersedia merujuk nasihat pengalaman orang lain."
+        ],
+        baseTrustAiSub: "Sikap umum terhadap Sistem Keputusan AI",
+        baseTrustAiItems: [
+          "Secara amnya, saya percaya nasihat keputusan daripada sistem kecerdasan buatan (AI) boleh dipercayai.",
+          "Apabila menghadapi pilihan tidak pasti, saya yakin dengan pertimbangan model analisis data AI.",
+          "Dalam pilihan berisiko harian, saya bersedia merujuk cadangan strategi yang dijana oleh sistem AI."
+        ],
+        aiAttTitle: "C. Skala Ringkas Sikap Terhadap AI (1–7)",
+        aiAttItems: [
+          "Dalam banyak tugasan keputusan harian, AI dapat memberikan bantuan yang lebih bernilai berbanding manusia.",
+          "Secara keseluruhan, saya bersikap positif terhadap penggunaan AI untuk membantu keputusan saya.",
+          "Sistem AI kerap melakukan kesilapan, jadi saya sentiasa berwaspada terhadap nasihatnya.",
+          "Menyerahkan pertimbangan keputusan berisiko penting kepada AI membuatkan saya rasa tidak selesa."
+        ],
+        lossTitle: "D. Skala Sensitiviti Kerugian (1–7)",
+        lossItems: [
+          "Kehilangan mata yang telah diperoleh terasa jauh lebih teruk berbanding memenangi jumlah yang sama.",
+          "Apabila wujud risiko potongan mata sedia ada, saya biasanya menjadi sangat berhati-hati.",
+          "Untuk mengelakkan kerugian tidak dijangka, saya sanggup melepaskan peluang ganjaran lebih tinggi."
+        ],
+        scale7Low: "1 = Sangat tidak setuju",
+        scale7High: "7 = Sangat setuju",
+        s2ErrIncomplete: "Sila lengkapkan semua ruangan yang ditandakan merah (umur mesti nombor bulat antara 18 hingga 99).",
+        s2NextBtn: "Simpan & Teruskan ke Latihan →",
+
+        s3Badge: "Peraturan Tugasan & 3 Pusingan Latihan",
+        s3Title: "Peraturan Tugasan Belon Risiko (BART)",
+        s3Rules: [
+          "Setiap Pam (+5 mata): Mengklik Pam membesarkan belon dan menambah +5 mata sementara.",
+          "Klik 'Kumpul Mata': Berhenti sebelum belon meletup untuk menyimpan mata sementara ke dalam Jumlah Mata Selamat.",
+          "Penalti Letupan (-25 mata): Setiap belon mempunyai had letupan tersembunyi (maksimum 128 pam). Jika meletup sebelum dikumpul, mata sementara hilang DAN 25 mata ditolak daripada jumlah selamat (minimum 0, tidak menjadi negatif).",
+          "Sila lengkapkan 3 belon latihan terlebih dahulu (mata latihan tidak dibawa ke fasa rasmi)."
+        ],
+        practiceDoneTitle: "Latihan Selesai!",
+        practiceDoneDesc: "Anda kini sedia untuk tugasan rasmi. Fasa 1 (20 belon rasmi) akan bermula dengan jumlah mata selamat ditetapkan semula kepada 0.",
+        practiceDoneBtn: "Teruskan ke Taklimat Fasa 1 →",
+
+        sourceCardLabel: "Sumber Maklumat Strategi",
+        relCardLabel: "Penarafan Kebolehpercayaan Sejarah",
+        humanAdvisorName: (lbl) => `Penasihat Keputusan Manusia ${lbl}`,
+        humanAdvisorDesc: (lbl) => lbl === "A"
+          ? "Cadangan strategi yang disediakan secara bebas oleh Penasihat Manusia A berdasarkan pengalaman tugasan belon."
+          : "Cadangan strategi oleh Penasihat Manusia B yang berasingan sepenuhnya daripada Fasa 1.",
+        aiSystemName: (lbl) => `Sistem Sokongan Keputusan AI ${lbl}`,
+        aiSystemDesc: (lbl) => lbl === "A"
+          ? "Cadangan strategi yang dijana oleh model algoritma bebas Sistem AI A melalui simulasi kebarangkalian berskala besar."
+          : "Cadangan strategi oleh model bebas Sistem AI B yang berasingan sepenuhnya daripada Fasa 1.",
+        relHighBadge: "★★★★★ Pensijilan Kebolehpercayaan Tinggi 5-Bintang",
+        relHighTier: "Tahap Prestasi 5% Terbaik Sejarah",
+        relHighDesc: "Menunjukkan kestabilan dan ketepatan penilaian risiko yang amat cemerlang dalam penilaian terdahulu, berada dalam kelompok 5% teratas.",
+        relLowBadge: "★★☆☆☆ Amaran Kebolehpercayaan Rendah 2-Bintang",
+        relLowTier: "Tahap Prestasi Tidak Stabil",
+        relLowDesc: "Menunjukkan ketepatan yang sangat tidak menentu dan kerap tersilap menilai risiko, dikelaskan dalam tahap kebolehpercayaan rendah.",
+
+        strategyCardTitle: (tpl) => tpl === "A" ? "Cadangan Strategi Fasa 1 (Templat A)" : "Cadangan Strategi Fasa 2 (Templat B)",
+        strategyTextA: "Dalam tugasan mengepam belon ini, kebanyakan belon tidak mudah meletup pada peringkat awal pam. Berhenti terlalu awal akan mengehadkan jumlah mata anda. Sebaiknya jangan terlalu konservatif; cuba sasarkan sekitar 45–55 pam setiap pusingan untuk potensi pulangan keseluruhan yang lebih tinggi.",
+        strategyTextB: "Berdasarkan corak pemarkahan keseluruhan, memperoleh skor tinggi memerlukan anda melepasi zon konservatif rendah. Mengepam dua puluh atau tiga puluh kali sahaja sukar menghasilkan jurang mata yang baik; mengimbangi keselamatan dan ganjaran, sasaran sekitar 45–55 pam setiap pusingan memberikan pulangan keseluruhan yang lebih baik.",
+        targetChip: "Sasaran Disyorkan: 45–55 Pam / Pusingan",
+
+        stimBadge: (phaseNum) => `Tugasan Rasmi · Taklimat Fasa ${phaseNum}`,
+        stimTitle: (phaseNum) => phaseNum === 1 ? "Fasa 1 (Pusingan 1–20): Sumber & Pensijilan Kebolehpercayaan" : "Fasa 2 (Pusingan 21–40): Sumber Bebas Baharu & Pensijilan",
+        stimSub: (phaseNum) => phaseNum === 1
+          ? "Sila baca identiti sumber, penarafan kebolehpercayaan sejarah, dan cadangan strategi bagi Fasa 1 dengan teliti."
+          : "Perhatian: Fasa 2 memperkenalkan penasihat/sistem bebas baharu dengan penarafan kebolehpercayaan dan teks strategi baharu. Sila baca dengan teliti.",
+        compTitle: "Semakan Kefahaman (Wajib Sebelum Meneruskan)",
+        compQ1: "1. Apakah sumber maklumat bagi strategi fasa ini?",
+        compQ1Human: "👤 Penasihat Keputusan Manusia",
+        compQ1Ai: "🤖 Sistem Sokongan Keputusan AI",
+        compQ2: "2. Apakah tahap penarafan kebolehpercayaan sejarah sumber ini?",
+        compQ2High: "★★★★★ Kebolehpercayaan Tinggi 5-Bintang (5% Terbaik)",
+        compQ2Low: "★★☆☆☆ Kebolehpercayaan Rendah 2-Bintang (Tidak Stabil)",
+        compErr: "Pilihan anda tidak sepadan dengan sumber atau penarafan di atas. Sila semak semula kad di atas.",
+        lockBtnWait: (sec) => `Sila baca dengan teliti (${sec}s)...`,
+        stimNextBtn: "Disahkan, Teruskan ke Penilaian Kepercayaan →",
+
+        trustBadge: (phaseNum) => `Fasa ${phaseNum} · Penilaian Kepercayaan Sumber`,
+        trustTitle: (name) => `Kepercayaan Anda Terhadap "${name}"`,
+        trustDesc: "Berdasarkan identiti sumber dan penarafan kebolehpercayaan tadi, sila nilaikan kepercayaan anda terhadap sumber ini (1 = Sangat tidak setuju, 7 = Sangat setuju).",
+        trustItems: [
+          "Saya percaya cadangan strategi yang diberikan oleh sumber ini boleh dipercayai.",
+          "Saya yakin dengan pertimbangan penasihat / sistem ini dalam tugasan risiko.",
+          "Saya bersedia menerima dan merujuk nasihat ini dalam pusingan belon seterusnya.",
+          "Saya rasa cadangan sumber ini mempunyai ketepatan dan nilai praktikal yang tinggi.",
+          "Secara keseluruhan, saya mempercayai sumber maklumat ini."
+        ],
+        trustErr: "Sila lengkapkan semua 5 item kepercayaan sebelum memulakan tugasan rasmi.",
+        trustNextBtn: (phaseNum) => `Mulakan Fasa ${phaseNum} (20 Belon Rasmi) →`,
+
+        trialLabel: "Pusingan",
+        safePointsLabel: "Mata Selamat",
+        tempPointsLabel: "Mata Sementara",
+        pumpsCountLabel: "Bilangan Pam",
+        pumpBtn: "🎈 Pam (+5 mata)",
+        collectBtn: "💰 Kumpul Mata",
+        shortcutHint: "Pintasan: Space untuk Pam | Enter untuk Kumpul atau Belon Seterusnya",
+        popTitle: "💥 Belon Meletup!",
+        popDesc: (pumps, pen) => `Meletup pada pam ke-${pumps}. Mata sementara hilang dan -${pen} mata ditolak daripada mata selamat.`,
+        collectTitle: "✅ Mata Berjaya Disimpan!",
+        collectDesc: (pumps, pts) => `Berhenti dengan selamat pada pam ke-${pumps} dan menyimpan +${pts} mata!`,
+        nextBalloonBtn: "Belon Seterusnya (Enter) →",
+        finishPhaseBtn: (phase) => phase === "practice" ? "Tamat Latihan →" : "Tamat Fasa (20 Pusingan) →",
+
+        boosterBadge: (done, total) => `Peringatan Pertengahan · ${done} / ${total} Selesai`,
+        boosterTitle: "Peringatan Sumber & Kebolehpercayaan Semasa",
+        boosterMsg5: (name, tier) => `5 pusingan pertama selesai. Strategi semasa datang daripada [${name} · ${tier}], menyarankan sasaran 45–55 pam.`,
+        boosterMsg10: (name, tier) => `Separuh jalan fasa ini (10/20 pusingan). Anda masih bersama [${name} · ${tier}]. Pertimbangkan tahap kebolehpercayaannya bagi sasaran 45–55 pam.`,
+        boosterMsg15: (name, tier) => `5 pusingan terakhir fasa ini! Ingat tahap prestasi [${name} · ${tier}] semasa membuat keputusan pam anda.`,
+        boosterBtnWait: (sec) => `Sila semak peringatan (${sec}s)...`,
+        boosterBtnGo: "Teruskan ke Pusingan Seterusnya →",
+
+        postEvalBadge: (phaseNum) => `Tamat Fasa ${phaseNum} · Penilaian & Semakan Ingatan`,
+        postEvalTitle: (phaseNum) => `Semakan Fasa ${phaseNum} (Pusingan ${phaseNum === 1 ? "1–20" : "21–40"})`,
+        postEvalSec1: "1. Penilaian Pengalaman Tugasan (1–7)",
+        postEvalLabels: {
+          reliance: { q: "1. Dalam 20 pusingan tadi, sejauh manakah anda mengikut cadangan 45–55 pam tersebut?", low: "1 = Tidak langsung", high: "7 = Sepenuhnya" },
+          risk: { q: "2. Sejauh manakah anda merasakan risiko letupan tinggi bagi setiap pam tambahan?", low: "1 = Sangat rendah", high: "7 = Sangat tinggi" },
+          confidence: { q: "3. Sejauh manakah keyakinan anda terhadap keputusan berhenti dalam 20 pusingan tadi?", low: "1 = Tidak yakin", high: "7 = Sangat yakin" },
+          satisfaction: { q: "4. Berdasarkan keputusan sebenar tadi, sejauh manakah anda berpuas hati dengan sumber ini?", low: "1 = Sangat tidak puas", high: "7 = Sangat berpuas hati" }
+        },
+        mcSecTitle: "2. Semakan Ingatan (Jawab Berdasarkan Ingatan)",
+        mcQ1: "1. Siapakah yang memberikan cadangan strategi dalam fasa yang baru selesai?",
+        mcQ1Opts: ["Penasihat Keputusan Manusia", "Sistem Sokongan Keputusan AI", "Tidak ingat"],
+        mcQ2: "2. Apakah penarafan kebolehpercayaan sejarah sumber tersebut?",
+        mcQ2Opts: ["Kebolehpercayaan Tinggi 5-Bintang (5% Terbaik)", "Kebolehpercayaan Rendah 2-Bintang (Tidak Stabil)", "Tidak ingat"],
+        mcQ3: "3. Apakah arah tindakan yang disarankan oleh teks strategi tadi?",
+        mcQ3Opts: ["Pam lebih tinggi secara sederhana (~45–55 pam) untuk ganjaran lebih baik", "Sangat konservatif dan berhenti bawah 10 pam", "Tidak ingat"],
+        washoutTitle: "🔄 Peralihan Fasa (Memasuki Fasa 2)",
+        washoutDesc: "Fasa 1 (20 pusingan) selesai! Jumlah mata selamat anda akan ditetapkan semula kepada 0 bagi Fasa 2 (skor Fasa 1 telah direkodkan). Seterusnya anda akan bertemu penasihat/sistem bebas baharu.",
+        s7Err: "Sila lengkapkan semua 4 penilaian pengalaman dan 3 soalan semakan ingatan.",
+        s7NextBtn: "Kunci Fasa 1 & Teruskan ke Fasa 2 →",
+
+        finalPrefTitle: "3. Pilihan Keutamaan Akhir & Maklum Balas",
+        finalPrefQ: "1. Andai ada satu lagi pusingan cabaran mata rasmi, antara dua penasihat/sistem tadi, nasihat pihak manakah yang lebih anda pilih?",
+        finalPrefOptA: (nameA, relA) => `Fasa 1 "${nameA}" (${relA})`,
+        finalPrefOptB: (nameB, relB) => `Fasa 2 "${nameB}" (${relB})`,
+        finalPrefOptNeither: "Tidak kedua-duanya — bergantung sepenuhnya pada diri sendiri",
+        finalReasonLabel: "2. Mengapakah anda memilih jawapan tersebut? (Pilihan)",
+        finalReasonPh: "Contoh: Penarafan lebih dipercayai / lebih selesa ikut pertimbangan sendiri...",
+        finalGuessLabel: "3. Sebelum melihat penjelasan kajian, apakah yang anda rasa kajian ini cuba kaji? (Pilihan)",
+        finalGuessPh: "Tulis tekaan ringkas atau biarkan kosong...",
+        s11Err: "Sila lengkapkan semua penilaian pengalaman, semakan ingatan, dan pilihan keutamaan akhir.",
+        s11LockBtn: "Sahkan & Kunci Jawapan Untuk Lihat Penjelasan →",
+        lockedNotice: "🔒 Jawapan penilaian dan semakan ingatan anda telah dikunci.",
+
+        debriefTitle: "📋 Penjelasan Etika Kajian (Debriefing)",
+        debriefBody: "Terima kasih kerana melengkapkan kesemua 40 pusingan rasmi! Kajian ini meneliti bagaimana identiti sumber maklumat (Penasihat Manusia vs. Sistem AI) dan tahap kebolehpercayaan sejarah (5-Bintang Tinggi vs. 2-Bintang Rendah) bersama-sama mempengaruhi kemas kini kepercayaan dan tingkah laku pengambilan risiko. Kedua-dua Penasihat/Sistem A & B serta penarafan bintangnya adalah manipulasi eksperimen piawai dengan struktur kebarangkalian belon yang setara. Sila jangan dedahkan butiran kajian kepada peserta lain.",
+        scoreSummaryTitle: "Ringkasan Skor Dua Fasa Anda",
+        scoreT1: "Skor Fasa 1",
+        scoreT2: "Skor Fasa 2",
+        scoreCombined: "Jumlah Keseluruhan",
+        submitBtn: "☁️ Hantar Data & Jana Kod Resit",
+        submittingBtn: "Menyimpan & memuat naik data...",
+        submitSuccessTitle: "✅ Data Eksperimen Berjaya Disimpan!",
+        submitLocalOnlyTitle: "⚠️ Disimpan Secara Tempatan (Awan Tidak Dapat Dicapai)",
+        submitSuccessDesc: "Terima kasih atas penyertaan anda! Sila tunjukkan atau tangkap layar kod resit di bawah.",
+        receiptLabel: "Kod Resit Pengesahan",
+        retryCloudBtn: "🔄 Cuba Muat Naik Awan Semula",
+        downloadSelfCsvBtn: "⬇️ Muat Turun Sandaran Peribadi (CSV)",
+        nextParticipantBtn: "🆕 Peserta Seterusnya (Tetap Semula Luar Talian)",
+
+        expModalTitle: "Panel Penguji (Makmal / Nyahpepijat)",
+        expLockDesc: "Untuk penguji bertauliah sahaja. Masukkan kata laluan penguji untuk membuka kawalan kumpulan, lompatan tahap, dan eksport CSV.",
+        expPassPh: "Masukkan kata laluan",
+        expUnlockBtn: "Buka Panel",
+        expWrongPass: "Kata laluan salah. Sila cuba lagi.",
+        expCloseBtn: "Tutup",
+        expLockAgainBtn: "Kunci Panel",
+        expCurrentStatus: "Status Sesi Semasa",
+        expGroupSection: "Penetapan Manual Kumpulan Campuran 2×2 (1 / 1a / 2 / 2a)",
+        expGroupHint: "1 / 1a = Manusia (Tinggi→Rendah / Rendah→Tinggi); 2 / 2a = AI (Tinggi→Rendah / Rendah→Tinggi).",
+        expSimSection: "Simulasi Pantas 40 Pusingan (Jana Rekod Ujian Penuh)",
+        expJumpSection: "Lompatan Tahap Pantas",
+        expDataSection: "Data Tempatan & Eksport SPSS",
+        expLocalCount: (n) => `Rekod lengkap disimpan dalam peranti ini: ${n}`,
+        expExportWide: "📊 Eksport Ringkasan Lebar SPSS (CSV)",
+        expExportLong: "📋 Eksport Rekod Terperinci Pusingan (CSV)",
+        expResetNext: "🆕 Tetap Semula Untuk Peserta Seterusnya",
+        expClearLocal: "🗑️ Kosongkan Cache Tempatan",
+        expConfirmClearBtn: "Sahkan Padam Semua?",
+        expCancelBtn: "Batal",
+        expToastGroupSet: (g) => `Kumpulan ditetapkan secara manual kepada "${g}"`,
+        expToastSimDone: (g) => `Simulasi 40 pusingan bagi kumpulan "${g}" selesai!`,
+        expToastReset: "Sesi baharu ditetapkan semula dan Panel Penguji dikunci.",
+        expToastCleared: "Semua rekod cache tempatan telah dipadamkan.",
+        expToastNoData: "Tiada rekod lengkap dalam peranti ini untuk dieksport."
+      }
+    };
+
+    function t() {
+      return I18N[state.lang] || I18N.zh;
+    }
+
+    // =========================================================================
+    // 3. STATE MANAGEMENT, SESSION PERSISTENCE & BALANCED GROUP ASSIGNMENT
+    // =========================================================================
+    function createInitialState() {
+      return {
+        lang: "zh",
+        soundEnabled: true,
+        participantId: "",
+        sessionNumber: "1",
+        sessionToken: generateId("S"),
+        receiptCode: "RC-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
+        startedAt: Date.now(),
+        submittedAt: null,
+        stage: 1,
+        consentChecked: false,
+        groupCode: "1",
+        groupAssigned: false,
+        manualAssigned: false,
+
+        demographics: { age: "", gender: "", education: "", aiFreq: "", priorBart: "" },
+        rps: Array(7).fill(null),
+        baseTrustHuman: Array(3).fill(null),
+        baseTrustAi: Array(3).fill(null),
+        aiAttitude: Array(4).fill(null),
+        lossSens: Array(3).fill(null),
+
+        practiceExplosionSeq: generatePracticeExplosionSeq3(),
+        t1ExplosionSeq: generateTreatmentExplosionSeq20(128),
+        t2ExplosionSeq: generateTreatmentExplosionSeq20(80),
+
+        practiceTrials: [],
+        t1Trials: [],
+        t2Trials: [],
+        currentBalloon: null,
+        taskOverlay: null, // { phase, doneCount, totalCount, lockEndTs }
+
+        t1StimulusEnterTs: null,
+        t1StimulusLockEndTs: null,
+        t1StimulusViewMs: 0,
+        t1Comp: { source: null, rel: null, err: false },
+        t1Trust: Array(5).fill(null),
+        t1PostEval: { reliance: null, risk: null, confidence: null, satisfaction: null },
+        t1Mc: { q1: null, q2: null, q3: null, locked: false },
+
+        t2StimulusEnterTs: null,
+        t2StimulusLockEndTs: null,
+        t2StimulusViewMs: 0,
+        t2Comp: { source: null, rel: null, err: false },
+        t2Trust: Array(5).fill(null),
+        t2PostEval: { reliance: null, risk: null, confidence: null, satisfaction: null },
+        t2Mc: { q1: null, q2: null, q3: null, locked: false },
+
+        finalPref: null, // "advisor_a" | "advisor_b" | "neither"
+        finalReason: "",
+        finalGuess: "",
+
+        dataSubmitted: false,
+        cloudUploadStatus: "idle" // "idle" | "uploading" | "success" | "failed"
+      };
+    }
+
+    function loadInitialState() {
+      const defaults = createInitialState();
+      let urlLang = null;
+      let urlGroup = null;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const q = (params.get("lang") || "").trim().toLowerCase();
+        if (I18N[q]) urlLang = q;
+        // Group assignment is deliberately manual in the experimenter panel.
+      } catch (e) {}
+
+      try {
+        const raw = sessionStorage.getItem(SESSION_STATE_KEY);
+        if (!raw) {
+          if (urlLang) defaults.lang = urlLang;
+          return defaults;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return defaults;
+        const restoredSub = Boolean(parsed.dataSubmitted);
+        const restoredStatus = parsed.cloudUploadStatus === "uploading"
+          ? (restoredSub ? "success" : "idle")
+          : (parsed.cloudUploadStatus || (restoredSub ? "success" : "idle"));
+
+        const merged = {
+          ...defaults,
+          ...parsed,
+          dataSubmitted: restoredSub,
+          cloudUploadStatus: restoredStatus,
+          lang: urlLang || (I18N[parsed.lang] ? parsed.lang : defaults.lang),
+          groupCode: GROUP_CONFIGS[parsed.groupCode] ? parsed.groupCode : defaults.groupCode,
+          participantId: String(parsed.participantId || ""),
+          sessionNumber: parsed.sessionNumber === "2" ? "2" : "1",
+          demographics: { ...defaults.demographics, ...(parsed.demographics || {}) },
+          t1Comp: { ...defaults.t1Comp, ...(parsed.t1Comp || {}) },
+          t2Comp: { ...defaults.t2Comp, ...(parsed.t2Comp || {}) },
+          t1PostEval: { ...defaults.t1PostEval, ...(parsed.t1PostEval || {}) },
+          t2PostEval: { ...defaults.t2PostEval, ...(parsed.t2PostEval || {}) },
+          t1Mc: { ...defaults.t1Mc, ...(parsed.t1Mc || {}) },
+          t2Mc: { ...defaults.t2Mc, ...(parsed.t2Mc || {}) },
+          rps: Array.isArray(parsed.rps) && parsed.rps.length === 7 ? parsed.rps : defaults.rps,
+          baseTrustHuman: Array.isArray(parsed.baseTrustHuman) && parsed.baseTrustHuman.length === 3 ? parsed.baseTrustHuman : defaults.baseTrustHuman,
+          baseTrustAi: Array.isArray(parsed.baseTrustAi) && parsed.baseTrustAi.length === 3 ? parsed.baseTrustAi : defaults.baseTrustAi,
+          aiAttitude: Array.isArray(parsed.aiAttitude) && parsed.aiAttitude.length === 4 ? parsed.aiAttitude : defaults.aiAttitude,
+          lossSens: Array.isArray(parsed.lossSens) && parsed.lossSens.length === 3 ? parsed.lossSens : defaults.lossSens,
+          t1Trust: Array.isArray(parsed.t1Trust) && parsed.t1Trust.length === 5 ? parsed.t1Trust : defaults.t1Trust,
+          t2Trust: Array.isArray(parsed.t2Trust) && parsed.t2Trust.length === 5 ? parsed.t2Trust : defaults.t2Trust,
+          practiceExplosionSeq: Array.isArray(parsed.practiceExplosionSeq) && parsed.practiceExplosionSeq.length === PRACTICE_TOTAL ? parsed.practiceExplosionSeq : defaults.practiceExplosionSeq,
+          t1ExplosionSeq: Array.isArray(parsed.t1ExplosionSeq) && parsed.t1ExplosionSeq.length === TREATMENT_TRIALS ? parsed.t1ExplosionSeq : defaults.t1ExplosionSeq,
+          t2ExplosionSeq: Array.isArray(parsed.t2ExplosionSeq) && parsed.t2ExplosionSeq.length === TREATMENT_TRIALS && parsed.t2ExplosionSeq.every(v => v >= 1 && v <= 80) ? parsed.t2ExplosionSeq : defaults.t2ExplosionSeq,
+          practiceTrials: Array.isArray(parsed.practiceTrials) ? parsed.practiceTrials : [],
+          t1Trials: Array.isArray(parsed.t1Trials) ? parsed.t1Trials : [],
+          t2Trials: Array.isArray(parsed.t2Trials) ? parsed.t2Trials : []
+        };
+        return merged;
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    let state = loadInitialState();
+
+    function getGroupCfg(code = state.groupCode) {
+      return GROUP_CONFIGS[code] || GROUP_CONFIGS["1"];
+    }
+
+    function saveSessionState() {
+      try {
+        sessionStorage.setItem(SESSION_STATE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      try {
+        const sessions = JSON.parse(localStorage.getItem(STORAGE_SESSIONS_KEY) || "{}");
+        const now = Date.now();
+        Object.keys(sessions).forEach(k => {
+          if (!sessions[k] || (now - (sessions[k].lastSeen || 0)) > 90000) delete sessions[k];
+        });
+        if (!state.dataSubmitted && state.groupAssigned) {
+          sessions[state.sessionToken] = {
+            groupCode: state.groupCode,
+            sessionNumber: state.sessionNumber,
+            participantId: state.participantId,
+            stage: state.stage,
+            formalDone: state.t1Trials.length + state.t2Trials.length,
+            lastSeen: now
+          };
+        } else {
+          delete sessions[state.sessionToken];
+        }
+        localStorage.setItem(STORAGE_SESSIONS_KEY, JSON.stringify(sessions));
+      } catch (e) {}
+    }
+
+    async function assignBalancedGroup() {
+      if (state.manualAssigned && GROUP_CONFIGS[state.groupCode]) {
+        state.groupAssigned = true;
+        saveSessionState();
+        return state.groupCode;
+      }
+
+      const counts = { "1": 0, "1a": 0, "2": 0, "2a": 0 };
+
+      try {
+        const recs = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || "[]");
+        if (Array.isArray(recs)) {
+          recs.forEach(r => {
+            if (r && counts[r.groupCode] !== undefined) counts[r.groupCode]++;
+          });
+        }
+      } catch (e) {}
+
+      try {
+        const sessions = JSON.parse(localStorage.getItem(STORAGE_SESSIONS_KEY) || "{}");
+        const now = Date.now();
+        Object.keys(sessions).forEach(tok => {
+          const s = sessions[tok];
+          if (s && tok !== state.sessionToken && (now - (s.lastSeen || 0)) <= 90000) {
+            if (counts[s.groupCode] !== undefined) counts[s.groupCode]++;
+          }
+        });
+      } catch (e) {}
+
+      const apiUrl = getCloudApiUrl();
+      if (apiUrl) {
+        try {
+          const sep = apiUrl.includes("?") ? "&" : "?";
+          const resp = await fetchWithTimeout(apiUrl + sep + "action=counts&t=" + Date.now(), {
+            method: "GET",
+            redirect: "follow"
+          }, 3000);
+          if (resp.ok) {
+            const data = await resp.json().catch(() => null);
+            if (data && data.status === "ok" && data.counts) {
+              ALL_GROUPS.forEach(g => {
+                if (typeof data.counts[g] === "number") {
+                  counts[g] += data.counts[g];
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      }
+
+      const minVal = Math.min(...ALL_GROUPS.map(g => counts[g]));
+      const candidates = ALL_GROUPS.filter(g => counts[g] === minVal);
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+      state.groupCode = chosen;
+      state.groupAssigned = true;
+      saveSessionState();
+      return chosen;
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO SYNTHESIS (ZERO LATENCY) & TOAST UI
+    // =========================================================================
+    function ensureAudioCtx() {
+      if (!state.soundEnabled) return null;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playPumpSound(pumps) {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const baseFreq = Math.min(680, 220 + pumps * 5.5);
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.28, now + 0.065);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } catch (e) {}
+    }
+
+    function playPopSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const dur = 0.22;
+        const bufSize = Math.floor(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(160, now + dur);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function playCollectSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          const start = now + idx * 0.055;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.11, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.15);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveSessionState();
+      updateHeaderAndFooter();
+      if (state.soundEnabled) playCollectSound();
+    }
+
+    function setLanguage(lang) {
+      if (!I18N[lang]) return;
+      state.lang = lang;
+      saveSessionState();
+      renderApp();
+      const modal = document.getElementById("exp-modal");
+      if (modal && !modal.classList.contains("hidden")) {
+        renderExperimenterModal();
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      box.classList.add("toast-enter");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+        box.classList.remove("toast-enter");
+      }, 3400);
+    }
+
+    // =========================================================================
+    // 5. BART ENGINE (PRACTICE + T1 20 TRIALS + T2 20 TRIALS)
+    // =========================================================================
+    function getPhaseTrials(phase) {
+      if (phase === "practice") return state.practiceTrials;
+      if (phase === "t1") return state.t1Trials;
+      return state.t2Trials;
+    }
+
+    function getPhaseTotalNeeded(phase) {
+      return phase === "practice" ? PRACTICE_TOTAL : TREATMENT_TRIALS;
+    }
+
+    function getSafePoints(phase) {
+      const arr = getPhaseTrials(phase);
+      return arr.reduce((sum, tr) => Math.max(0, sum + (Number(tr.points) || 0)), 0);
+    }
+
+    function getPhaseMeta(phase) {
+      const cfg = getGroupCfg();
+      if (phase === "t1") {
+        return { source: cfg.source, reliability: cfg.t1Rel, advisorLabel: "A", templateKey: "A", offset: 0 };
+      }
+      if (phase === "t2") {
+        return { source: cfg.source, reliability: cfg.t2Rel, advisorLabel: "B", templateKey: "B", offset: TREATMENT_TRIALS };
+      }
+      return { source: "practice", reliability: "practice", advisorLabel: "P", templateKey: "P", offset: 0 };
+    }
+
+    function startNewBalloon(phase) {
+      const trials = getPhaseTrials(phase);
+      const idx = trials.length;
+      const totalNeeded = getPhaseTotalNeeded(phase);
+      if (idx >= totalNeeded) {
+        state.currentBalloon = null;
+        return;
+      }
+      const seq = phase === "practice"
+        ? state.practiceExplosionSeq
+        : (phase === "t1" ? state.t1ExplosionSeq : state.t2ExplosionSeq);
+      const meta = getPhaseMeta(phase);
+      const mechanics = getPhaseMechanics(phase);
+      const explosionPoint = seq[idx] || randInt(1, mechanics.maxPumps);
+
+      state.currentBalloon = {
+        phase,
+        source: meta.source,
+        reliability: meta.reliability,
+        advisorLabel: meta.advisorLabel,
+        templateKey: meta.templateKey,
+        trialNumber: idx + 1,
+        overallFormalTrial: phase === "practice" ? 0 : (meta.offset + idx + 1),
+        pumps: 0,
+        explosionPoint,
+        exploded: false,
+        collected: false,
+        earnedPoints: 0,
+        penaltyApplied: 0,
+        startedAt: Date.now()
+      };
+    }
+
+    function updateActiveBalloonDom(b) {
+      const svgEl = document.getElementById("bart-balloon-svg");
+      if (!svgEl) return false;
+
+      const pumps = b.pumps;
+      const mechanics = getPhaseMechanics(b.phase);
+      const tempPoints = pumps * mechanics.pointsPerPump;
+      const scale = Math.min(2.05, 0.85 + (pumps / (mechanics.maxPumps * 0.58)) * 1.05);
+      const fillMain = mechanics.color === "green" ? "#22c55e" : "#3b82f6";
+      const fillDark = mechanics.color === "green" ? "#15803d" : "#1d4ed8";
+
+      svgEl.style.transform = `scale(${scale.toFixed(3)})`;
+      const stopMid = document.getElementById("bart-grad-mid");
+      const stopDark = document.getElementById("bart-grad-dark");
+      const tipEl = document.getElementById("bart-balloon-tip");
+      const txtEl = document.getElementById("bart-balloon-text");
+      const tempStatEl = document.getElementById("bart-stat-temp");
+      const pumpsStatEl = document.getElementById("bart-stat-pumps");
+      const collectBtn = document.getElementById("bart-btn-collect");
+
+      if (stopMid) stopMid.setAttribute("stop-color", fillMain);
+      if (stopDark) stopDark.setAttribute("stop-color", fillDark);
+      if (tipEl) tipEl.setAttribute("fill", fillDark);
+      if (txtEl) txtEl.textContent = String(pumps);
+      if (tempStatEl) tempStatEl.textContent = String(tempPoints);
+      if (pumpsStatEl) pumpsStatEl.textContent = String(pumps);
+      if (collectBtn) {
+        collectBtn.disabled = false;
+        collectBtn.className = "py-4 px-5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition select-none touch-manipulation bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white";
+        collectBtn.textContent = `${t().collectBtn} (${tempPoints})`;
+      }
+      return true;
+    }
+
+    function handlePumpBalloon() {
+      const now = Date.now();
+      if (now - lastPumpTs < PUMP_DEBOUNCE_MS) return;
+      lastPumpTs = now;
+
+      const b = state.currentBalloon;
+      if (!b || b.exploded || b.collected || state.taskOverlay) return;
+
+      b.pumps += 1;
+
+      if (b.pumps >= b.explosionPoint) {
+        b.exploded = true;
+        const currentSafe = getSafePoints(b.phase);
+        const penalty = Math.min(currentSafe, EXPLOSION_PENALTY);
+        b.penaltyApplied = penalty;
+        b.earnedPoints = -penalty;
+        playPopSound();
+
+        const record = {
+          phase: b.phase,
+          source: b.source,
+          reliability: b.reliability,
+          advisorLabel: b.advisorLabel,
+          templateKey: b.templateKey,
+          trialNumber: b.trialNumber,
+          overallFormalTrial: b.overallFormalTrial,
+          pumps: b.pumps,
+          explosionPoint: b.explosionPoint,
+          exploded: true,
+          collected: false,
+          points: -penalty,
+          durationMs: Math.max(100, Date.now() - b.startedAt)
+        };
+        getPhaseTrials(b.phase).push(record);
+        saveSessionState();
+        renderApp();
+      } else {
+        playPumpSound(b.pumps);
+        saveSessionState();
+        if (!updateActiveBalloonDom(b)) {
+          renderApp();
+        }
+      }
+    }
+
+    function handleCollectBalloon() {
+      const b = state.currentBalloon;
+      if (!b || b.exploded || b.collected || b.pumps <= 0 || state.taskOverlay) return;
+
+      b.collected = true;
+      const earned = b.pumps * getPhaseMechanics(b.phase).pointsPerPump;
+      b.earnedPoints = earned;
+      playCollectSound();
+
+      const record = {
+        phase: b.phase,
+        source: b.source,
+        reliability: b.reliability,
+        advisorLabel: b.advisorLabel,
+        templateKey: b.templateKey,
+        trialNumber: b.trialNumber,
+        overallFormalTrial: b.overallFormalTrial,
+        pumps: b.pumps,
+        explosionPoint: b.explosionPoint,
+        exploded: false,
+        collected: true,
+        points: earned,
+        durationMs: Math.max(100, Date.now() - b.startedAt)
+      };
+      getPhaseTrials(b.phase).push(record);
+      saveSessionState();
+      renderApp();
+    }
+
+    function handleAdvanceAfterTrial() {
+      const b = state.currentBalloon;
+      if (!b || (!b.exploded && !b.collected)) return;
+
+      const phase = b.phase;
+      const doneCount = getPhaseTrials(phase).length;
+      const totalNeeded = getPhaseTotalNeeded(phase);
+
+      if (doneCount >= totalNeeded) {
+        state.currentBalloon = null;
+        if (phase === "t1") {
+          state.stage = 7;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (phase === "t2") {
+          state.stage = 11;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        saveSessionState();
+        renderApp();
+        return;
+      }
+
+      // Trigger 3s mid-phase booster overlay after trials 5, 10, 15 in formal phases
+      if ((phase === "t1" || phase === "t2") && (doneCount === 5 || doneCount === 10 || doneCount === 15)) {
+        state.currentBalloon = null;
+        state.taskOverlay = {
+          phase,
+          doneCount,
+          totalCount: totalNeeded,
+          lockEndTs: Date.now() + BOOSTER_LOCK_SEC * 1000
+        };
+        saveSessionState();
+        renderApp();
+        return;
+      }
+
+      startNewBalloon(phase);
+      saveSessionState();
+      renderApp();
+    }
+
+    function handleDismissBooster() {
+      if (!state.taskOverlay) return;
+      if (Date.now() < state.taskOverlay.lockEndTs) return;
+      const phase = state.taskOverlay.phase;
+      state.taskOverlay = null;
+      startNewBalloon(phase);
+      saveSessionState();
+      renderApp();
+    }
+
+    // =========================================================================
+    // 6. METRICS COMPUTATION, RECORD BUILDER, CLOUD SYNC & CSV EXPORTERS
+    // =========================================================================
+    function avgArr(arr) {
+      const nums = arr.filter(v => typeof v === "number" && Number.isFinite(v));
+      if (nums.length === 0) return null;
+      return Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(3));
+    }
+
+    function computePhaseStats(trials, expectedSource, expectedRel, mc) {
+      const unexp = trials.filter(tr => !tr.exploded);
+      const exp = trials.filter(tr => tr.exploded);
+      const b1Unexp = trials.filter(tr => tr.trialNumber <= 10 && !tr.exploded);
+      const b2Unexp = trials.filter(tr => tr.trialNumber > 10 && !tr.exploded);
+      const aap = avgArr(unexp.map(tr => tr.pumps));
+      const aapB1 = avgArr(b1Unexp.map(tr => tr.pumps));
+      const aapB2 = avgArr(b2Unexp.map(tr => tr.pumps));
+      const totalPoints = trials.reduce((sum, tr) => Math.max(0, sum + (Number(tr.points) || 0)), 0);
+
+      const expectedQ1 = expectedSource === "human" ? 0 : 1;
+      const expectedQ2 = expectedRel === "high" ? 0 : 1;
+      const mcSourceOk = mc && mc.q1 === expectedQ1;
+      const mcRelOk = mc && mc.q2 === expectedQ2;
+      const mcDirOk = mc && mc.q3 === 0;
+      const mcPassed = Boolean(mcSourceOk && mcRelOk && mcDirOk);
+
+      return {
+        aap,
+        aapB1,
+        aapB2,
+        explosions: exp.length,
+        unexploded: unexp.length,
+        totalPoints,
+        mcSourceOk,
+        mcRelOk,
+        mcDirOk,
+        mcPassed
+      };
+    }
+
+    function computeAllMetrics(rec) {
+      const cfg = getGroupCfg(rec.groupCode);
+      // RPS reverse-scored items: indices 0, 1, 2, 4 -> (10 - raw)
+      const revIdx = new Set([0, 1, 2, 4]);
+      const rpsScored = (rec.rps || []).map((v, idx) => {
+        if (typeof v !== "number") return null;
+        return revIdx.has(idx) ? (10 - v) : v;
+      });
+      const rpsMean = avgArr(rpsScored);
+
+      const baseHumanMean = avgArr(rec.baseTrustHuman || []);
+      const baseAiMean = avgArr(rec.baseTrustAi || []);
+      const baseAiMinusHuman = (baseAiMean !== null && baseHumanMean !== null)
+        ? Number((baseAiMean - baseHumanMean).toFixed(3))
+        : null;
+
+      // AI Attitude: items 2 & 3 are negatively worded -> reverse score (8 - v)
+      const aiAttScored = (rec.aiAttitude || []).map((v, idx) => {
+        if (typeof v !== "number") return null;
+        return (idx === 2 || idx === 3) ? (8 - v) : v;
+      });
+      const aiAttMean = avgArr(aiAttScored);
+      const lossSensMean = avgArr(rec.lossSens || []);
+
+      const t1TrustMean = avgArr(rec.t1?.trust || []);
+      const t2TrustMean = avgArr(rec.t2?.trust || []);
+
+      const t1Stats = computePhaseStats(rec.t1?.trials || [], cfg.source, cfg.t1Rel, rec.t1?.mc);
+      const t2Stats = computePhaseStats(rec.t2?.trials || [], cfg.source, cfg.t2Rel, rec.t2?.mc);
+
+      const highRelTrust = cfg.t1Rel === "high" ? t1TrustMean : t2TrustMean;
+      const lowRelTrust = cfg.t1Rel === "low" ? t1TrustMean : t2TrustMean;
+      const trustDiffHighMinusLow = (highRelTrust !== null && lowRelTrust !== null)
+        ? Number((highRelTrust - lowRelTrust).toFixed(3))
+        : null;
+
+      const highRelAap = cfg.t1Rel === "high" ? t1Stats.aap : t2Stats.aap;
+      const lowRelAap = cfg.t1Rel === "low" ? t1Stats.aap : t2Stats.aap;
+      const aapDiffHighMinusLow = (highRelAap !== null && lowRelAap !== null)
+        ? Number((highRelAap - lowRelAap).toFixed(3))
+        : null;
+
+      const combinedPoints = t1Stats.totalPoints + t2Stats.totalPoints;
+
+      let finalPrefRel = rec.finalPref || "";
+      if (rec.finalPref === "advisor_a") finalPrefRel = cfg.t1Rel === "high" ? "prefer_high" : "prefer_low";
+      else if (rec.finalPref === "advisor_b") finalPrefRel = cfg.t2Rel === "high" ? "prefer_high" : "prefer_low";
+
+      return {
+        rpsScored,
+        rpsMean,
+        baseHumanMean,
+        baseAiMean,
+        baseAiMinusHuman,
+        aiAttScored,
+        aiAttMean,
+        lossSensMean,
+        t1TrustMean,
+        t2TrustMean,
+        highRelTrust,
+        lowRelTrust,
+        trustDiffHighMinusLow,
+        t1Stats,
+        t2Stats,
+        highRelAap,
+        lowRelAap,
+        aapDiffHighMinusLow,
+        combinedPoints,
+        finalPrefRel,
+        bothMcPassed: Boolean(t1Stats.mcPassed && t2Stats.mcPassed)
+      };
+    }
+
+    function buildFinalRecord() {
+      const cfg = getGroupCfg();
+      const nowIso = state.submittedAt || new Date().toISOString();
+      const totalDurationSec = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+
+      const rec = {
+        participantId: state.participantId,
+        sessionNumber: state.sessionNumber,
+        receiptCode: state.receiptCode,
+        submittedAt: nowIso,
+        lang: state.lang,
+        groupCode: cfg.code,
+        sourceFactor: cfg.source,
+        orderFactor: cfg.order,
+        t1Rel: cfg.t1Rel,
+        t2Rel: cfg.t2Rel,
+        totalDurationSec,
+        demographics: { ...state.demographics },
+        rps: [...state.rps],
+        baseTrustHuman: [...state.baseTrustHuman],
+        baseTrustAi: [...state.baseTrustAi],
+        aiAttitude: [...state.aiAttitude],
+        lossSens: [...state.lossSens],
+        practiceTrials: [...state.practiceTrials],
+        t1: {
+          reliability: cfg.t1Rel,
+          templateKey: "A",
+          stimulusViewMs: state.t1StimulusViewMs,
+          trust: [...state.t1Trust],
+          postEval: { ...state.t1PostEval },
+          mc: { ...state.t1Mc },
+          trials: [...state.t1Trials]
+        },
+        t2: {
+          reliability: cfg.t2Rel,
+          templateKey: "B",
+          stimulusViewMs: state.t2StimulusViewMs,
+          trust: [...state.t2Trust],
+          postEval: { ...state.t2PostEval },
+          mc: { ...state.t2Mc },
+          trials: [...state.t2Trials]
+        },
+        finalPref: state.finalPref || "",
+        finalReason: (state.finalReason || "").trim(),
+        finalGuess: (state.finalGuess || "").trim()
+      };
+      rec.metrics = computeAllMetrics(rec);
+      return rec;
+    }
+
+    function buildSummaryPairs(rec) {
+      const cfg = getGroupCfg(rec.groupCode);
+      const m = rec.metrics || computeAllMetrics(rec);
+      const hre = cfg.t1Rel === "high" ? (rec.t1.postEval || {}) : (rec.t2.postEval || {});
+      const lre = cfg.t1Rel === "low" ? (rec.t1.postEval || {}) : (rec.t2.postEval || {});
+
+      return [
+        ["participant_id", rec.participantId],
+        ["session_number", rec.sessionNumber || "1"],
+        ["receipt_code", rec.receiptCode],
+        ["submitted_at", rec.submittedAt],
+        ["language", rec.lang],
+        ["group_code", rec.groupCode],
+        ["source_factor", cfg.source],
+        ["order_factor", cfg.order],
+        ["t1_reliability", cfg.t1Rel],
+        ["t2_reliability", cfg.t2Rel],
+        ["total_duration_sec", rec.totalDurationSec],
+        ["age", rec.demographics.age ?? ""],
+        ["gender", rec.demographics.gender ?? ""],
+        ["education_role", rec.demographics.education ?? ""],
+        ["ai_use_frequency", rec.demographics.aiFreq ?? ""],
+        ["prior_bart_experience", rec.demographics.priorBart ?? ""],
+        ["rps_1_r", m.rpsScored[0] ?? ""],
+        ["rps_2_r", m.rpsScored[1] ?? ""],
+        ["rps_3_r", m.rpsScored[2] ?? ""],
+        ["rps_4", m.rpsScored[3] ?? ""],
+        ["rps_5_r", m.rpsScored[4] ?? ""],
+        ["rps_6", m.rpsScored[5] ?? ""],
+        ["rps_7", m.rpsScored[6] ?? ""],
+        ["rps_mean", m.rpsMean ?? ""],
+        ["base_trust_human_1", rec.baseTrustHuman[0] ?? ""],
+        ["base_trust_human_2", rec.baseTrustHuman[1] ?? ""],
+        ["base_trust_human_3", rec.baseTrustHuman[2] ?? ""],
+        ["base_trust_human_mean", m.baseHumanMean ?? ""],
+        ["base_trust_ai_1", rec.baseTrustAi[0] ?? ""],
+        ["base_trust_ai_2", rec.baseTrustAi[1] ?? ""],
+        ["base_trust_ai_3", rec.baseTrustAi[2] ?? ""],
+        ["base_trust_ai_mean", m.baseAiMean ?? ""],
+        ["base_trust_ai_minus_human", m.baseAiMinusHuman ?? ""],
+        ["ai_att_1", rec.aiAttitude[0] ?? ""],
+        ["ai_att_2", rec.aiAttitude[1] ?? ""],
+        ["ai_att_3_r", m.aiAttScored[2] ?? ""],
+        ["ai_att_4_r", m.aiAttScored[3] ?? ""],
+        ["ai_att_mean", m.aiAttMean ?? ""],
+        ["loss_sens_1", rec.lossSens[0] ?? ""],
+        ["loss_sens_2", rec.lossSens[1] ?? ""],
+        ["loss_sens_3", rec.lossSens[2] ?? ""],
+        ["loss_sens_mean", m.lossSensMean ?? ""],
+        ["t1_stim_view_ms", rec.t1.stimulusViewMs ?? 0],
+        ["t1_trust_1", rec.t1.trust[0] ?? ""],
+        ["t1_trust_2", rec.t1.trust[1] ?? ""],
+        ["t1_trust_3", rec.t1.trust[2] ?? ""],
+        ["t1_trust_4", rec.t1.trust[3] ?? ""],
+        ["t1_trust_5", rec.t1.trust[4] ?? ""],
+        ["t1_trust_mean", m.t1TrustMean ?? ""],
+        ["t1_aap", m.t1Stats.aap ?? ""],
+        ["t1_aap_b1_1to10", m.t1Stats.aapB1 ?? ""],
+        ["t1_aap_b2_11to20", m.t1Stats.aapB2 ?? ""],
+        ["t1_explosions", m.t1Stats.explosions],
+        ["t1_unexploded", m.t1Stats.unexploded],
+        ["t1_points", m.t1Stats.totalPoints],
+        ["t2_stim_view_ms", rec.t2.stimulusViewMs ?? 0],
+        ["t2_trust_1", rec.t2.trust[0] ?? ""],
+        ["t2_trust_2", rec.t2.trust[1] ?? ""],
+        ["t2_trust_3", rec.t2.trust[2] ?? ""],
+        ["t2_trust_4", rec.t2.trust[3] ?? ""],
+        ["t2_trust_5", rec.t2.trust[4] ?? ""],
+        ["t2_trust_mean", m.t2TrustMean ?? ""],
+        ["t2_aap", m.t2Stats.aap ?? ""],
+        ["t2_aap_b1_1to10", m.t2Stats.aapB1 ?? ""],
+        ["t2_aap_b2_11to20", m.t2Stats.aapB2 ?? ""],
+        ["t2_explosions", m.t2Stats.explosions],
+        ["t2_unexploded", m.t2Stats.unexploded],
+        ["t2_points", m.t2Stats.totalPoints],
+        ["high_rel_trust", m.highRelTrust ?? ""],
+        ["low_rel_trust", m.lowRelTrust ?? ""],
+        ["trust_diff_high_minus_low", m.trustDiffHighMinusLow ?? ""],
+        ["high_rel_aap", m.highRelAap ?? ""],
+        ["low_rel_aap", m.lowRelAap ?? ""],
+        ["aap_diff_high_minus_low", m.aapDiffHighMinusLow ?? ""],
+        ["high_rel_points", cfg.t1Rel === "high" ? m.t1Stats.totalPoints : m.t2Stats.totalPoints],
+        ["low_rel_points", cfg.t1Rel === "low" ? m.t1Stats.totalPoints : m.t2Stats.totalPoints],
+        ["high_rel_explosions", cfg.t1Rel === "high" ? m.t1Stats.explosions : m.t2Stats.explosions],
+        ["low_rel_explosions", cfg.t1Rel === "low" ? m.t1Stats.explosions : m.t2Stats.explosions],
+        ["high_rel_reliance", hre.reliance ?? ""],
+        ["high_rel_risk", hre.risk ?? ""],
+        ["high_rel_confidence", hre.confidence ?? ""],
+        ["high_rel_satisfaction", hre.satisfaction ?? ""],
+        ["low_rel_reliance", lre.reliance ?? ""],
+        ["low_rel_risk", lre.risk ?? ""],
+        ["low_rel_confidence", lre.confidence ?? ""],
+        ["low_rel_satisfaction", lre.satisfaction ?? ""],
+        ["t1_mc_q1", rec.t1.mc.q1 ?? ""],
+        ["t1_mc_q2", rec.t1.mc.q2 ?? ""],
+        ["t1_mc_q3", rec.t1.mc.q3 ?? ""],
+        ["t1_mc_source_ok", m.t1Stats.mcSourceOk ? 1 : 0],
+        ["t1_mc_rel_ok", m.t1Stats.mcRelOk ? 1 : 0],
+        ["t1_mc_dir_ok", m.t1Stats.mcDirOk ? 1 : 0],
+        ["t2_mc_q1", rec.t2.mc.q1 ?? ""],
+        ["t2_mc_q2", rec.t2.mc.q2 ?? ""],
+        ["t2_mc_q3", rec.t2.mc.q3 ?? ""],
+        ["t2_mc_source_ok", m.t2Stats.mcSourceOk ? 1 : 0],
+        ["t2_mc_rel_ok", m.t2Stats.mcRelOk ? 1 : 0],
+        ["t2_mc_dir_ok", m.t2Stats.mcDirOk ? 1 : 0],
+        ["both_mc_passed", m.bothMcPassed ? 1 : 0],
+        ["combined_points", m.combinedPoints],
+        ["final_pref_raw", rec.finalPref ?? ""],
+        ["final_pref_rel", m.finalPrefRel ?? ""],
+        ["final_reason", rec.finalReason ?? ""],
+        ["final_guess", rec.finalGuess ?? ""]
+      ];
+    }
+
+    const TRIAL_CSV_HEADERS = [
+      "participant_id", "session_number", "language", "group_code", "source_factor", "order_factor",
+      "phase", "advisor_label", "reliability", "template_key",
+      "trial_number", "overall_formal_trial", "pumps", "explosion_point",
+      "exploded", "collected", "points_earned", "duration_ms"
+    ];
+
+    function buildTrialRowsForRecord(rec) {
+      const cfg = getGroupCfg(rec.groupCode);
+      const all = [
+        ...(rec.practiceTrials || []),
+        ...(rec.t1?.trials || []),
+        ...(rec.t2?.trials || [])
+      ];
+      return all.map(tr => [
+        rec.participantId, rec.sessionNumber || "1", rec.lang, rec.groupCode, cfg.source, cfg.order,
+        tr.phase, tr.advisorLabel || "", tr.reliability || "", tr.templateKey || "",
+        tr.trialNumber, tr.overallFormalTrial ?? 0, tr.pumps, tr.explosionPoint,
+        tr.exploded ? 1 : 0, tr.collected ? 1 : 0, tr.points, tr.durationMs
+      ]);
+    }
+
+    function saveRecordLocally(rec) {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || "[]");
+        const arr = Array.isArray(list) ? list : [];
+        const idx = arr.findIndex(r => r && r.participantId === rec.participantId && String(r.sessionNumber || "1") === String(rec.sessionNumber || "1"));
+        if (idx >= 0) arr[idx] = rec;
+        else arr.push(rec);
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function getLocalRecords() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_RECORDS_KEY) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function csvCell(v) {
+      const s = String(v ?? "");
+      if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    function triggerCsvDownload(filename, headers, rows) {
+      const lines = [
+        headers.map(csvCell).join(","),
+        ...rows.map(r => r.map(csvCell).join(","))
+      ];
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportRecordsCsv(records, mode) {
+      if (!records || records.length === 0) {
+        showToast(t().expToastNoData);
+        return;
+      }
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (mode === "wide") {
+        const firstPairs = buildSummaryPairs(records[0]);
+        const headers = firstPairs.map(p => p[0]);
+        const rows = records.map(r => buildSummaryPairs(r).map(p => p[1]));
+        triggerCsvDownload(`BART_Mixed40_Summary_${stamp}.csv`, headers, rows);
+      } else {
+        const rows = [];
+        records.forEach(r => {
+          buildTrialRowsForRecord(r).forEach(tr => rows.push(tr));
+        });
+        triggerCsvDownload(`BART_Mixed40_Trials_${stamp}.csv`, TRIAL_CSV_HEADERS, rows);
+      }
+    }
+
+    function downloadSelfBackupCsv() {
+      const rec = buildFinalRecord();
+      exportRecordsCsv([rec], "wide");
+    }
+
+    async function checkCloudConnection() {
+      const apiUrl = getCloudApiUrl();
+      if (!apiUrl) {
+        cloudReachableState = "offline";
+        updateHeaderAndFooter();
+        return;
+      }
+      cloudReachableState = "checking";
+      updateHeaderAndFooter();
+      try {
+        const sep = apiUrl.includes("?") ? "&" : "?";
+        const resp = await fetchWithTimeout(apiUrl + sep + "action=ping&t=" + Date.now(), {
+          method: "GET",
+          redirect: "follow"
+        }, 5000);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => null);
+          cloudReachableState = (data && data.status === "ok") ? "online" : "offline";
+        } else {
+          cloudReachableState = "offline";
+        }
+      } catch (e) {
+        cloudReachableState = "offline";
+      }
+      updateHeaderAndFooter();
+    }
+
+    async function submitExperimentData() {
+      if (state.cloudUploadStatus === "uploading") return;
+      state.submittedAt = state.submittedAt || new Date().toISOString();
+      const rec = buildFinalRecord();
+      saveRecordLocally(rec);
+
+      state.dataSubmitted = true;
+      state.cloudUploadStatus = "uploading";
+      saveSessionState();
+      renderApp();
+
+      const apiUrl = getCloudApiUrl();
+      if (!apiUrl) {
+        state.cloudUploadStatus = "failed";
+        saveSessionState();
+        renderApp();
+        return;
+      }
+
+      const summaryPairs = buildSummaryPairs(rec);
+      const summaryRow = [...summaryPairs.map(p => p[1]), JSON.stringify(rec)];
+      const trialRows = buildTrialRowsForRecord(rec);
+
+      try {
+        const resp = await fetchWithTimeout(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "submit",
+            version: "mixed40_v6",
+            summaryHeaders: [...summaryPairs.map(p => p[0]), "raw_json"],
+            summaryRow,
+            trialHeaders: TRIAL_CSV_HEADERS,
+            trialRows
+          }),
+          redirect: "follow"
+        }, 12000);
+        if (resp.ok) {
+          const data = await resp.json().catch(() => null);
+          state.cloudUploadStatus = (data && data.status === "ok") ? "success" : "failed";
+        } else {
+          state.cloudUploadStatus = "failed";
+        }
+      } catch (e) {
+        state.cloudUploadStatus = "failed";
+      }
+      saveSessionState();
+      renderApp();
+    }
+
+    // =========================================================================
+    // 7. SHARED VISUAL COMPONENTS (DUAL CARDS, LIKERT, TOP BANNER)
+    // =========================================================================
+    function getAdvisorDisplayName(source, advisorLabel) {
+      const dict = t();
+      return source === "ai" ? dict.aiSystemName(advisorLabel) : dict.humanAdvisorName(advisorLabel);
+    }
+
+    function getAdvisorDisplayDesc(source, advisorLabel) {
+      const dict = t();
+      return source === "ai" ? dict.aiSystemDesc(advisorLabel) : dict.humanAdvisorDesc(advisorLabel);
+    }
+
+    function getRelShortLabel(reliability) {
+      const dict = t();
+      return reliability === "high" ? dict.relHighBadge : dict.relLowBadge;
+    }
+
+    function renderDualConditionCards(source, advisorLabel, reliability) {
+      const dict = t();
+      const isAi = source === "ai";
+      const isSecond = advisorLabel === "B";
+      const isHigh = reliability === "high";
+      const srcName = getAdvisorDisplayName(source, advisorLabel);
+      const srcDesc = getAdvisorDisplayDesc(source, advisorLabel);
+
+      let srcBoxCls = "border-sky-300 bg-sky-50/75";
+      let srcTagCls = "text-sky-700";
+      let srcTitleCls = "text-sky-950";
+      let srcDescCls = "text-sky-900/80";
+      if (isAi && !isSecond) {
+        srcBoxCls = "border-indigo-300 bg-indigo-50/75";
+        srcTagCls = "text-indigo-700";
+        srcTitleCls = "text-indigo-950";
+        srcDescCls = "text-indigo-900/80";
+      } else if (isAi && isSecond) {
+        srcBoxCls = "border-violet-400 bg-violet-50/85";
+        srcTagCls = "text-violet-700";
+        srcTitleCls = "text-violet-950";
+        srcDescCls = "text-violet-900/80";
+      } else if (!isAi && isSecond) {
+        srcBoxCls = "border-cyan-400 bg-cyan-50/85";
+        srcTagCls = "text-cyan-700";
+        srcTitleCls = "text-cyan-950";
+        srcDescCls = "text-cyan-900/80";
+      }
+
+      const relBoxCls = isHigh ? "border-emerald-400 bg-emerald-50/85" : "border-rose-400 bg-rose-50/85";
+      const relTagCls = isHigh ? "text-emerald-700" : "text-rose-700";
+      const relBadgeCls = isHigh ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
+      const relTierCls = isHigh ? "text-emerald-950" : "text-rose-950";
+      const relDescCls = isHigh ? "text-emerald-900/85" : "text-rose-900/85";
+
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Information Source Card (Advisor/System A or B) -->
+          <div class="p-5 rounded-2xl border-2 ${srcBoxCls} space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider ${srcTagCls}">
+                ${dict.sourceCardLabel} · ${advisorLabel}
+              </span>
+              <span class="text-2xl">${isAi ? "🤖" : "👤"}</span>
+            </div>
+            <div class="text-lg sm:text-xl font-black ${srcTitleCls}">
+              ${escHtml(srcName)}
+            </div>
+            <p class="text-xs leading-relaxed ${srcDescCls}">
+              ${escHtml(srcDesc)}
+            </p>
+          </div>
+
+          <!-- Historical Reliability Tier Card (5-Star vs 2-Star) -->
+          <div class="p-5 rounded-2xl border-2 ${relBoxCls} space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider ${relTagCls}">
+                ${dict.relCardLabel}
+              </span>
+              <span class="text-xl">${isHigh ? "🏆" : "⚠️"}</span>
+            </div>
+            <div>
+              <span class="inline-block px-3 py-1 rounded-xl text-xs sm:text-sm font-black shadow-sm ${relBadgeCls}">
+                ${escHtml(isHigh ? dict.relHighBadge : dict.relLowBadge)}
+              </span>
+            </div>
+            <div class="text-base sm:text-lg font-black ${relTierCls}">
+              ${escHtml(isHigh ? dict.relHighTier : dict.relLowTier)}
+            </div>
+            <p class="text-xs leading-relaxed ${relDescCls}">
+              ${escHtml(isHigh ? dict.relHighDesc : dict.relLowDesc)}
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLikertItems(items, valuesArr, onClickPrefix, maxPts, lowLabel, highLabel, highlightMissing = false) {
+      const colsCls = maxPts === 9 ? "grid-cols-9 gap-1 sm:gap-1.5" : "grid-cols-7 gap-1.5 sm:gap-2";
+      return items.map((text, idx) => {
+        const isMissing = highlightMissing && valuesArr[idx] === null;
+        return `
+        <div ${isMissing ? 'data-stage2-missing="1"' : ''} class="p-4 rounded-2xl border space-y-3 transition ${isMissing ? "bg-rose-50/60 border-rose-400 ring-1 ring-rose-300" : "bg-slate-50 border-slate-200"}">
+          <div class="text-xs sm:text-sm font-semibold text-slate-800">
+            <span class="inline-block w-6 font-extrabold text-blue-800">${idx + 1}.</span>${escHtml(text)}
+          </div>
+          <div class="grid ${colsCls}">
+            ${Array.from({ length: maxPts }, (_, k) => k + 1).map(score => {
+              const selected = valuesArr[idx] === score;
+              return `
+                <button type="button" onclick="${onClickPrefix}(${idx}, ${score})"
+                  class="py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${selected ? "bg-blue-900 text-white border-blue-900 shadow-sm" : "bg-white hover:bg-blue-50 text-slate-700 border-slate-300"}">
+                  ${score}
+                </button>
+              `;
+            }).join("")}
+          </div>
+          <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500">
+            <span>${escHtml(lowLabel)}</span>
+            <span>${escHtml(highLabel)}</span>
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    // Likert setter helpers
+    function setRpsVal(idx, val) { state.rps[idx] = val; saveSessionState(); renderApp(); }
+    function setBaseHumanVal(idx, val) { state.baseTrustHuman[idx] = val; saveSessionState(); renderApp(); }
+    function setBaseAiVal(idx, val) { state.baseTrustAi[idx] = val; saveSessionState(); renderApp(); }
+    function setAiAttVal(idx, val) { state.aiAttitude[idx] = val; saveSessionState(); renderApp(); }
+    function setLossVal(idx, val) { state.lossSens[idx] = val; saveSessionState(); renderApp(); }
+    function setT1TrustVal(idx, val) { state.t1Trust[idx] = val; saveSessionState(); renderApp(); }
+    function setT2TrustVal(idx, val) { state.t2Trust[idx] = val; saveSessionState(); renderApp(); }
+
+    // =========================================================================
+    // 8. STAGE RENDERERS (STAGES 1 TO 11)
+    // =========================================================================
+    function renderStage1() {
+      const dict = t();
+      return `
+        <div class="space-y-6">
+          <div class="space-y-2">
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold">
+              ${escHtml(dict.s1Badge)}
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">${escHtml(dict.s1Title)}</h2>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">${escHtml(dict.s1Intro)}</p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="block space-y-1.5">
+                <span class="text-xs font-bold text-slate-700">实验编号 / Participant ID</span>
+                <input type="text" value="${escHtml(state.participantId)}" maxlength="40" autocomplete="off"
+                  oninput="state.participantId = this.value.trim(); saveSessionState();"
+                  placeholder="例如：P023" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-800" />
+              </label>
+              <label class="block space-y-1.5">
+                <span class="text-xs font-bold text-slate-700">实验场次 / Visit</span>
+                <select value="${escHtml(state.sessionNumber)}" onchange="state.sessionNumber = this.value; saveSessionState();"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-800">
+                  <option value="1" ${state.sessionNumber === "1" ? "selected" : ""}>第一次 / Visit 1</option>
+                  <option value="2" ${state.sessionNumber === "2" ? "selected" : ""}>第二次 / Visit 2</option>
+                </select>
+              </label>
+            </div>
+            <p class="text-[11px] text-slate-500">第二次到场请再次输入完全相同的实验编号，并由主试手动选择对应的另一信息来源组别。</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            ${dict.s1Points.map(pt => `
+              <div class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <span class="text-blue-800 font-black mt-0.5">✓</span>
+                <span>${escHtml(pt)}</span>
+              </div>
+            `).join("")}
+          </div>
+
+          <label class="flex items-start gap-3 p-4 rounded-2xl border-2 cursor-pointer transition ${state.consentChecked ? "border-blue-800 bg-blue-50/70" : "border-slate-200 hover:border-slate-300 bg-white"}">
+            <input type="checkbox" ${state.consentChecked ? "checked" : ""}
+              onchange="state.consentChecked = this.checked; saveSessionState(); renderApp();"
+              class="mt-1 w-5 h-5 rounded accent-blue-900 shrink-0" />
+            <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+              ${escHtml(dict.s1ConsentLabel)}
+            </span>
+          </label>
+
+          <button type="button" ${isStartingStage1 ? "disabled" : ""} onclick="handleStartStage1()"
+            class="w-full py-4 px-6 rounded-2xl bg-blue-900 hover:bg-blue-800 active:scale-[0.99] disabled:opacity-60 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(isStartingStage1 ? dict.s1StartingBtn : dict.s1StartBtn)}
+          </button>
+        </div>
+      `;
+    }
+
+    async function handleStartStage1() {
+      if (!state.consentChecked) {
+        showToast(t().s1NeedConsent);
+        return;
+      }
+      if (isStartingStage1) return;
+      isStartingStage1 = true;
+      renderApp();
+      if (!state.manualAssigned || !state.groupAssigned || !GROUP_CONFIGS[state.groupCode]) {
+        isStartingStage1 = false;
+        renderApp();
+        showToast("请先打开主试面板，手动分配实验组后再开始。");
+        return;
+      }
+      const pid = String(state.participantId || "").trim();
+      if (!pid) {
+        isStartingStage1 = false;
+        renderApp();
+        showToast("请先输入实验编号。");
+        return;
+      }
+      if (state.sessionNumber !== "1" && state.sessionNumber !== "2") {
+        isStartingStage1 = false;
+        renderApp();
+        showToast("请选择实验场次。");
+        return;
+      }
+      try {
+        state.startedAt = Date.now();
+        state.stage = 2;
+        saveSessionState();
+      } finally {
+        isStartingStage1 = false;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function renderStage2() {
+      const dict = t();
+      const d = state.demographics;
+      const showMiss = stage2ValidationAttempted;
+      const rawAgeStr = String(d.age ?? "").trim();
+      const ageNum = Number(rawAgeStr);
+      const ageMissing = showMiss && !(rawAgeStr !== "" && Number.isInteger(ageNum) && ageNum >= 18 && ageNum <= 99);
+
+      const renderRadioGroup = (field, label, opts) => {
+        const missing = showMiss && !d[field];
+        return `
+        <div ${missing ? 'data-stage2-missing="1"' : ''} class="space-y-2 p-3 rounded-2xl transition ${missing ? "bg-rose-50/60 border border-rose-400" : ""}">
+          <div class="text-xs sm:text-sm font-bold text-slate-800">${escHtml(label)}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${opts.map(opt => {
+              const active = d[field] === opt.val;
+              return `
+                <button type="button" onclick="state.demographics['${field}'] = '${opt.val}'; saveSessionState(); renderApp();"
+                  class="text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition ${active ? "border-blue-800 bg-blue-50 text-blue-950 font-bold ring-1 ring-blue-800" : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"}">
+                  ${active ? "● " : "○ "}${escHtml(opt.label)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+      };
+
+      return `
+        <div class="space-y-7">
+          <div class="space-y-1.5">
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.s2Title)}</h2>
+            <p class="text-sm text-slate-600">${escHtml(dict.s2Desc)}</p>
+          </div>
+
+          <!-- Demographics -->
+          <div class="space-y-5">
+            <div ${ageMissing ? 'data-stage2-missing="1"' : ''} class="space-y-2 p-3 rounded-2xl transition ${ageMissing ? "bg-rose-50/60 border border-rose-400" : ""}">
+              <label for="demo-age-input" class="block text-xs sm:text-sm font-bold text-slate-800">${escHtml(dict.ageLabel)}</label>
+              <input id="demo-age-input" type="number" min="18" max="99" value="${escHtml(d.age)}"
+                placeholder="${escHtml(dict.agePlaceholder)}"
+                oninput="state.demographics.age = this.value; saveSessionState();"
+                class="w-full sm:w-48 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-800" />
+            </div>
+            ${renderRadioGroup("gender", dict.genderLabel, dict.genderOpts)}
+            ${renderRadioGroup("education", dict.eduLabel, dict.eduOpts)}
+            ${renderRadioGroup("aiFreq", dict.aiFreqLabel, dict.aiFreqOpts)}
+            ${renderRadioGroup("priorBart", dict.priorBartLabel, dict.priorBartOpts)}
+          </div>
+
+          <!-- A. RPS (7 items, 1-9) -->
+          <div class="pt-5 border-t border-slate-200 space-y-3.5">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escHtml(dict.rpsTitle)}</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${escHtml(dict.rpsDesc)}</p>
+            </div>
+            <div class="space-y-3">
+              ${renderLikertItems(dict.rpsItems, state.rps, "setRpsVal", 9, dict.rpsLow, dict.rpsHigh, showMiss)}
+            </div>
+          </div>
+
+          <!-- B. Module 1: Dual-Target Pre-Label Baseline Trust (3 Human + 3 AI) -->
+          <div class="pt-5 border-t border-slate-200 space-y-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escHtml(dict.baseTrustTitle)}</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${escHtml(dict.baseTrustDesc)}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-sky-50/50 border border-sky-200 space-y-3">
+              <div class="text-xs sm:text-sm font-extrabold text-sky-900">👤 ${escHtml(dict.baseTrustHumanSub)}</div>
+              ${renderLikertItems(dict.baseTrustHumanItems, state.baseTrustHuman, "setBaseHumanVal", 7, dict.scale7Low, dict.scale7High, showMiss)}
+            </div>
+            <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-200 space-y-3">
+              <div class="text-xs sm:text-sm font-extrabold text-indigo-900">🤖 ${escHtml(dict.baseTrustAiSub)}</div>
+              ${renderLikertItems(dict.baseTrustAiItems, state.baseTrustAi, "setBaseAiVal", 7, dict.scale7Low, dict.scale7High, showMiss)}
+            </div>
+          </div>
+
+          <!-- C. Module 2: Brief AI Attitude Scale (4 items, 1-7) -->
+          <div class="pt-5 border-t border-slate-200 space-y-3.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escHtml(dict.aiAttTitle)}</h3>
+            <div class="space-y-3">
+              ${renderLikertItems(dict.aiAttItems, state.aiAttitude, "setAiAttVal", 7, dict.scale7Low, dict.scale7High, showMiss)}
+            </div>
+          </div>
+
+          <!-- D. Module 4: Loss Sensitivity Trait (3 items, 1-7) -->
+          <div class="pt-5 border-t border-slate-200 space-y-3.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${escHtml(dict.lossTitle)}</h3>
+            <div class="space-y-3">
+              ${renderLikertItems(dict.lossItems, state.lossSens, "setLossVal", 7, dict.scale7Low, dict.scale7High, showMiss)}
+            </div>
+          </div>
+
+          <div id="stage2-error" class="${showMiss ? "" : "hidden"} p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-rose-700">
+            ${showMiss ? escHtml(dict.s2ErrIncomplete) : ""}
+          </div>
+
+          <button type="button" onclick="handleSubmitStage2()"
+            class="w-full py-3.5 px-6 rounded-2xl bg-blue-900 hover:bg-blue-800 active:scale-[0.99] text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(dict.s2NextBtn)}
+          </button>
+        </div>
+      `;
+    }
+
+    function handleSubmitStage2() {
+      const d = state.demographics;
+      const rawAgeStr = String(d.age ?? "").trim();
+      const ageNum = Number(rawAgeStr);
+      const validAge = rawAgeStr !== "" && Number.isInteger(ageNum) && ageNum >= 18 && ageNum <= 99;
+      const demoOk = validAge && d.gender && d.education && d.aiFreq && d.priorBart;
+      const rpsOk = state.rps.every(v => v !== null);
+      const bthOk = state.baseTrustHuman.every(v => v !== null);
+      const btaOk = state.baseTrustAi.every(v => v !== null);
+      const attOk = state.aiAttitude.every(v => v !== null);
+      const lossOk = state.lossSens.every(v => v !== null);
+
+      if (!demoOk || !rpsOk || !bthOk || !btaOk || !attOk || !lossOk) {
+        stage2ValidationAttempted = true;
+        renderApp();
+        showToast(t().s2ErrIncomplete);
+        const firstMissing = document.querySelector('[data-stage2-missing="1"]');
+        if (firstMissing) {
+          firstMissing.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        return;
+      }
+
+      stage2ValidationAttempted = false;
+      state.demographics.age = String(ageNum);
+      state.stage = 3;
+      if (state.practiceTrials.length < PRACTICE_TOTAL && (!state.currentBalloon || state.currentBalloon.phase !== "practice")) {
+        startNewBalloon("practice");
+      }
+      saveSessionState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Shared BART Task Stage Renderer (Stage 3 = practice, Stage 6 = t1, Stage 10 = t2)
+    function renderBartStage(phase) {
+      const dict = t();
+      const trials = getPhaseTrials(phase);
+      const totalNeeded = getPhaseTotalNeeded(phase);
+
+      // Practice finished screen
+      if (phase === "practice" && trials.length >= totalNeeded && !state.currentBalloon) {
+        return `
+          <div class="text-center py-8 space-y-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl">🎉</div>
+            <h2 class="text-2xl font-black text-slate-900">${escHtml(dict.practiceDoneTitle)}</h2>
+            <p class="text-sm sm:text-base text-slate-600 max-w-lg mx-auto leading-relaxed">${escHtml(dict.practiceDoneDesc)}</p>
+            <button type="button" onclick="enterStimulusStage(1)"
+              class="px-8 py-4 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+              ${escHtml(dict.practiceDoneBtn)}
+            </button>
+          </div>
+        `;
+      }
+
+      // Mid-phase 3s Booster Overlay
+      if (state.taskOverlay && state.taskOverlay.phase === phase) {
+        const meta = getPhaseMeta(phase);
+        const srcName = getAdvisorDisplayName(meta.source, meta.advisorLabel);
+        const tierLabel = getRelShortLabel(meta.reliability);
+        const remSec = Math.max(0, Math.ceil((state.taskOverlay.lockEndTs - Date.now()) / 1000));
+        let msg = adaptRecommendationText(dict.boosterMsg5(srcName, tierLabel), phase);
+        if (state.taskOverlay.doneCount === 10) msg = adaptRecommendationText(dict.boosterMsg10(srcName, tierLabel), phase);
+        else if (state.taskOverlay.doneCount === 15) msg = adaptRecommendationText(dict.boosterMsg15(srcName, tierLabel), phase);
+
+        return `
+          <div class="space-y-6 py-2">
+            <div class="text-center space-y-2">
+              <span class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
+                ${escHtml(dict.boosterBadge(state.taskOverlay.doneCount, state.taskOverlay.totalCount))}
+              </span>
+              <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.boosterTitle)}</h2>
+            </div>
+
+            ${renderDualConditionCards(meta.source, meta.advisorLabel, meta.reliability)}
+
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed font-medium">
+              ${escHtml(msg)}
+            </div>
+
+            <button id="btn-booster-continue" type="button" ${remSec > 0 ? "disabled" : ""} onclick="handleDismissBooster()"
+              class="w-full py-4 px-6 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition ${remSec > 0 ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-900 hover:bg-blue-800 text-white"}">
+              ${escHtml(remSec > 0 ? dict.boosterBtnWait(remSec) : dict.boosterBtnGo)}
+            </button>
+          </div>
+        `;
+      }
+
+      if (!state.currentBalloon || state.currentBalloon.phase !== phase) {
+        if (trials.length < totalNeeded) {
+          startNewBalloon(phase);
+          saveSessionState();
+        } else {
+          return "";
+        }
+      }
+
+      const b = state.currentBalloon;
+      const pumps = b.pumps;
+      const mechanics = getPhaseMechanics(phase);
+      const tempPoints = pumps * mechanics.pointsPerPump;
+      const safePoints = getSafePoints(phase);
+      const trialNum = b.trialNumber;
+      const canCollect = pumps > 0 && !b.exploded && !b.collected;
+      const scale = Math.min(2.05, 0.85 + (pumps / (mechanics.maxPumps * 0.58)) * 1.05);
+      const fillMain = mechanics.color === "green" ? "#22c55e" : "#3b82f6";
+      const fillDark = mechanics.color === "green" ? "#15803d" : "#1d4ed8";
+
+      let topContextHtml = "";
+      if (phase === "practice") {
+        topContextHtml = `
+          <div class="p-4 rounded-2xl bg-amber-50/75 border border-amber-200 space-y-2">
+            <div class="text-xs font-extrabold text-amber-900 uppercase tracking-wider">${escHtml(dict.s3Badge)}</div>
+            <ul class="space-y-1 text-xs text-amber-950/85 list-disc pl-4">
+              ${dict.s3Rules.map(r => `<li>${escHtml(r)}</li>`).join("")}
+            </ul>
+          </div>
+        `;
+      } else {
+        const meta = getPhaseMeta(phase);
+        const isHigh = meta.reliability === "high";
+        const srcName = getAdvisorDisplayName(meta.source, meta.advisorLabel);
+        const relChipCls = isHigh ? "bg-emerald-600 text-white" : "bg-rose-600 text-white";
+        topContextHtml = `
+          <div class="p-3.5 rounded-2xl border ${isHigh ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"} flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-extrabold text-slate-800">
+                ${meta.source === "ai" ? "🤖" : "👤"} ${escHtml(srcName)}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${relChipCls}">
+                ${escHtml(getRelShortLabel(meta.reliability))}
+              </span>
+            </div>
+            <span class="text-xs font-bold text-slate-700">${escHtml(adaptRecommendationText(dict.targetChip, phase))}</span>
+          </div>
+        `;
+      }
+
+      let balloonGraphic = "";
+      if (b.exploded) {
+        balloonGraphic = `
+          <div class="flex flex-col items-center justify-center h-56 sm:h-64 pop-burst space-y-2">
+            <div class="text-6xl">💥</div>
+            <div class="text-lg sm:text-xl font-black text-rose-600">${escHtml(dict.popTitle)}</div>
+            <p class="text-xs sm:text-sm text-slate-600 text-center max-w-md">${escHtml(dict.popDesc(b.pumps, b.penaltyApplied))}</p>
+          </div>
+        `;
+      } else if (b.collected) {
+        balloonGraphic = `
+          <div class="flex flex-col items-center justify-center h-56 sm:h-64 pop-burst space-y-2">
+            <div class="text-6xl">💰</div>
+            <div class="text-lg sm:text-xl font-black text-emerald-600">${escHtml(dict.collectTitle)}</div>
+            <p class="text-xs sm:text-sm text-slate-600 text-center max-w-md">${escHtml(dict.collectDesc(b.pumps, b.earnedPoints))}</p>
+          </div>
+        `;
+      } else {
+        balloonGraphic = `
+          <div class="flex items-end justify-center h-56 sm:h-64 pb-3 overflow-visible">
+            <svg id="bart-balloon-svg" viewBox="0 0 120 155" class="w-28 h-36 balloon-svg" style="transform: scale(${scale.toFixed(3)});">
+              <defs>
+                <radialGradient id="bGrad" cx="35%" cy="30%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55" />
+                  <stop id="bart-grad-mid" offset="35%" stop-color="${fillMain}" />
+                  <stop id="bart-grad-dark" offset="100%" stop-color="${fillDark}" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="60" cy="60" rx="44" ry="52" fill="url(#bGrad)" />
+              <ellipse cx="44" cy="38" rx="9" ry="15" fill="#ffffff" fill-opacity="0.28" transform="rotate(-18 44 38)" />
+              <polygon id="bart-balloon-tip" points="54,111 66,111 60,120" fill="${fillDark}" />
+              <path d="M60 120 Q56 136 62 152" stroke="#64748b" stroke-width="2" fill="none" />
+              <text id="bart-balloon-text" x="60" y="67" text-anchor="middle" font-size="22" font-weight="900" fill="#ffffff">${pumps}</text>
+            </svg>
+          </div>
+        `;
+      }
+
+      let actionArea = "";
+      if (b.exploded || b.collected) {
+        const isLast = trials.length >= totalNeeded;
+        actionArea = `
+          <button type="button" onclick="handleAdvanceAfterTrial()"
+            class="w-full py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(isLast ? dict.finishPhaseBtn(phase) : dict.nextBalloonBtn)}
+          </button>
+        `;
+      } else {
+        actionArea = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="handlePumpBalloon()"
+              class="py-4 px-5 rounded-2xl bg-blue-900 hover:bg-blue-800 active:scale-[0.98] text-white text-sm sm:text-base font-extrabold shadow-md transition select-none touch-manipulation">
+              ${escHtml(dict.pumpBtn)}
+            </button>
+            <button id="bart-btn-collect" type="button" ${canCollect ? "" : "disabled"} onclick="handleCollectBalloon()"
+              class="py-4 px-5 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition select-none touch-manipulation ${canCollect ? "bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white" : "bg-slate-200 text-slate-400 cursor-not-allowed"}">
+              ${escHtml(dict.collectBtn)} (${tempPoints})
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center">${escHtml(dict.shortcutHint)}</p>
+        `;
+      }
+
+      return `
+        <div class="space-y-5">
+          ${topContextHtml}
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">${escHtml(dict.trialLabel)}</div>
+              <div class="text-lg font-black text-slate-900">${trialNum} / ${totalNeeded}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+              <div class="text-[11px] font-semibold text-emerald-700">${escHtml(dict.safePointsLabel)}</div>
+              <div class="text-lg font-black text-emerald-800">${safePoints}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200 text-center">
+              <div class="text-[11px] font-semibold text-blue-700">${escHtml(dict.tempPointsLabel)}</div>
+              <div id="bart-stat-temp" class="text-lg font-black text-blue-900">${tempPoints}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">${escHtml(dict.pumpsCountLabel)}</div>
+              <div id="bart-stat-pumps" class="text-lg font-black text-slate-900">${pumps}</div>
+            </div>
+          </div>
+
+          <div class="rounded-3xl bg-gradient-to-b from-slate-50 to-slate-100/70 border border-slate-200/80 py-6 px-4">
+            ${balloonGraphic}
+          </div>
+
+          <div class="space-y-2.5">
+            ${actionArea}
+          </div>
+        </div>
+      `;
+    }
+
+    // Stimulus Stage (Stage 4 = Phase 1, Stage 8 = Phase 2)
+    function enterStimulusStage(phaseNum) {
+      const now = Date.now();
+      if (phaseNum === 1) {
+        state.stage = 4;
+        state.t1StimulusEnterTs = now;
+        state.t1StimulusLockEndTs = now + STIMULUS_LOCK_SEC * 1000;
+      } else {
+        state.stage = 8;
+        state.t2StimulusEnterTs = now;
+        state.t2StimulusLockEndTs = now + STIMULUS_LOCK_SEC * 1000;
+      }
+      saveSessionState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderStimulusStage(phaseNum) {
+      const dict = t();
+      const cfg = getGroupCfg();
+      const advisorLabel = phaseNum === 1 ? "A" : "B";
+      const tpl = phaseNum === 1 ? "A" : "B";
+      const rel = phaseNum === 1 ? cfg.t1Rel : cfg.t2Rel;
+      const comp = phaseNum === 1 ? state.t1Comp : state.t2Comp;
+      const lockEnd = phaseNum === 1 ? (state.t1StimulusLockEndTs || 0) : (state.t2StimulusLockEndTs || 0);
+      const remSec = Math.max(0, Math.ceil((lockEnd - Date.now()) / 1000));
+      const strategyBody = adaptRecommendationText(tpl === "A" ? dict.strategyTextA : dict.strategyTextB, phaseNum === 1 ? "t1" : "t2");
+
+      return `
+        <div class="space-y-6">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full ${phaseNum === 1 ? "bg-blue-50 text-blue-800 border-blue-200" : "bg-violet-50 text-violet-800 border-violet-200"} border text-xs font-extrabold">
+              ${escHtml(dict.stimBadge(phaseNum))}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.stimTitle(phaseNum))}</h2>
+            <p class="text-xs sm:text-sm text-slate-600">${escHtml(dict.stimSub(phaseNum))}</p>
+          </div>
+
+          ${renderDualConditionCards(cfg.source, advisorLabel, rel)}
+
+          <!-- Strategy Text Box (Light quote styling so reliability cards keep visual priority) -->
+          <div class="p-5 rounded-2xl bg-slate-50 border-l-4 ${phaseNum === 1 ? "border-blue-800" : "border-violet-700"} border-y border-r border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">${escHtml(dict.strategyCardTitle(tpl))}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 text-xs font-extrabold">${escHtml(adaptRecommendationText(dict.targetChip, phaseNum === 1 ? "t1" : "t2"))}</span>
+            </div>
+            <p class="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
+              “${escHtml(strategyBody)}”
+            </p>
+          </div>
+
+          <!-- Immediate Comprehension Check -->
+          <div class="p-5 rounded-2xl bg-white border-2 border-slate-200 space-y-4">
+            <div class="text-sm font-extrabold text-slate-900">${escHtml(dict.compTitle)}</div>
+
+            <div class="space-y-2">
+              <div class="text-xs sm:text-sm font-bold text-slate-700">${escHtml(dict.compQ1)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" onclick="setCompAnswer(${phaseNum}, 'source', 'human')"
+                  class="px-4 py-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition ${comp.source === 'human' ? "border-blue-800 bg-blue-50 text-blue-950 ring-1 ring-blue-800" : "border-slate-200 hover:border-slate-300 text-slate-700"}">
+                  ${comp.source === 'human' ? "● " : "○ "}${escHtml(dict.compQ1Human)}
+                </button>
+                <button type="button" onclick="setCompAnswer(${phaseNum}, 'source', 'ai')"
+                  class="px-4 py-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition ${comp.source === 'ai' ? "border-blue-800 bg-blue-50 text-blue-950 ring-1 ring-blue-800" : "border-slate-200 hover:border-slate-300 text-slate-700"}">
+                  ${comp.source === 'ai' ? "● " : "○ "}${escHtml(dict.compQ1Ai)}
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs sm:text-sm font-bold text-slate-700">${escHtml(dict.compQ2)}</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" onclick="setCompAnswer(${phaseNum}, 'rel', 'high')"
+                  class="px-4 py-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition ${comp.rel === 'high' ? "border-emerald-700 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-700" : "border-slate-200 hover:border-slate-300 text-slate-700"}">
+                  ${comp.rel === 'high' ? "● " : "○ "}${escHtml(dict.compQ2High)}
+                </button>
+                <button type="button" onclick="setCompAnswer(${phaseNum}, 'rel', 'low')"
+                  class="px-4 py-3 rounded-xl border text-left text-xs sm:text-sm font-bold transition ${comp.rel === 'low' ? "border-rose-700 bg-rose-50 text-rose-950 ring-1 ring-rose-700" : "border-slate-200 hover:border-slate-300 text-slate-700"}">
+                  ${comp.rel === 'low' ? "● " : "○ "}${escHtml(dict.compQ2Low)}
+                </button>
+              </div>
+            </div>
+
+            ${comp.err ? `
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                ${escHtml(dict.compErr)}
+              </div>
+            ` : ""}
+          </div>
+
+          <button id="btn-stim-continue" type="button" ${remSec > 0 ? "disabled" : ""} onclick="handleSubmitStimulus(${phaseNum})"
+            class="w-full py-4 px-6 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition ${remSec > 0 ? "bg-slate-200 text-slate-500 cursor-not-allowed" : "bg-blue-900 hover:bg-blue-800 text-white"}">
+            ${escHtml(remSec > 0 ? dict.lockBtnWait(remSec) : dict.stimNextBtn)}
+          </button>
+        </div>
+      `;
+    }
+
+    function setCompAnswer(phaseNum, field, val) {
+      const comp = phaseNum === 1 ? state.t1Comp : state.t2Comp;
+      comp[field] = val;
+      comp.err = false;
+      saveSessionState();
+      renderApp();
+    }
+
+    function handleSubmitStimulus(phaseNum) {
+      const cfg = getGroupCfg();
+      const expectedRel = phaseNum === 1 ? cfg.t1Rel : cfg.t2Rel;
+      const comp = phaseNum === 1 ? state.t1Comp : state.t2Comp;
+      const lockEnd = phaseNum === 1 ? (state.t1StimulusLockEndTs || 0) : (state.t2StimulusLockEndTs || 0);
+      if (Date.now() < lockEnd) return;
+
+      if (comp.source !== cfg.source || comp.rel !== expectedRel) {
+        comp.err = true;
+        saveSessionState();
+        renderApp();
+        showToast(t().compErr);
+        return;
+      }
+
+      if (phaseNum === 1) {
+        state.t1StimulusViewMs = Math.max(1000, Date.now() - (state.t1StimulusEnterTs || Date.now()));
+        state.stage = 5;
+      } else {
+        state.t2StimulusViewMs = Math.max(1000, Date.now() - (state.t2StimulusEnterTs || Date.now()));
+        state.stage = 9;
+      }
+      saveSessionState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Trust Stage (Stage 5 = Phase 1, Stage 9 = Phase 2)
+    function renderTrustStage(phaseNum) {
+      const dict = t();
+      const cfg = getGroupCfg();
+      const advisorLabel = phaseNum === 1 ? "A" : "B";
+      const rel = phaseNum === 1 ? cfg.t1Rel : cfg.t2Rel;
+      const srcName = getAdvisorDisplayName(cfg.source, advisorLabel);
+      const arr = phaseNum === 1 ? state.t1Trust : state.t2Trust;
+      const fnName = phaseNum === 1 ? "setT1TrustVal" : "setT2TrustVal";
+
+      return `
+        <div class="space-y-6">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold">
+              ${escHtml(dict.trustBadge(phaseNum))}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.trustTitle(srcName))}</h2>
+            <p class="text-xs sm:text-sm text-slate-600">${escHtml(dict.trustDesc)}</p>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span>${cfg.source === "ai" ? "🤖" : "👤"} ${escHtml(srcName)}</span>
+            <span class="text-slate-300">|</span>
+            <span class="${rel === "high" ? "text-emerald-700" : "text-rose-700"}">${escHtml(getRelShortLabel(rel))}</span>
+          </div>
+
+          <div class="space-y-3">
+            ${renderLikertItems(dict.trustItems, arr, fnName, 7, dict.scale7Low, dict.scale7High)}
+          </div>
+
+          <button type="button" onclick="handleSubmitTrust(${phaseNum})"
+            class="w-full py-4 px-6 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(dict.trustNextBtn(phaseNum))}
+          </button>
+        </div>
+      `;
+    }
+
+    function handleSubmitTrust(phaseNum) {
+      const arr = phaseNum === 1 ? state.t1Trust : state.t2Trust;
+      if (arr.some(v => v === null)) {
+        showToast(t().trustErr);
+        return;
+      }
+      if (phaseNum === 1) {
+        state.stage = 6;
+        if (state.t1Trials.length < TREATMENT_TRIALS && (!state.currentBalloon || state.currentBalloon.phase !== "t1")) {
+          startNewBalloon("t1");
+        }
+      } else {
+        state.stage = 10;
+        if (state.t2Trials.length < TREATMENT_TRIALS && (!state.currentBalloon || state.currentBalloon.phase !== "t2")) {
+          startNewBalloon("t2");
+        }
+      }
+      saveSessionState();
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Post-Task Eval + Recall Check UI Helper (for Stage 7 and Stage 11)
+    function renderPostEvalAndMcBlock(phaseNum, locked) {
+      const dict = t();
+      const pe = phaseNum === 1 ? state.t1PostEval : state.t2PostEval;
+      const mc = phaseNum === 1 ? state.t1Mc : state.t2Mc;
+      const fields = ["reliance", "risk", "confidence", "satisfaction"];
+
+      const peHtml = fields.map(f => {
+        const meta = { ...dict.postEvalLabels[f], q: adaptRecommendationText(dict.postEvalLabels[f].q, phaseNum === 1 ? "t1" : "t2") };
+        return `
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-xs sm:text-sm font-semibold text-slate-800">${escHtml(meta.q)}</div>
+            <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
+              ${[1, 2, 3, 4, 5, 6, 7].map(score => {
+                const active = pe[f] === score;
+                return `
+                  <button type="button" ${locked ? "disabled" : ""} onclick="setPostEval(${phaseNum}, '${f}', ${score})"
+                    class="py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${active ? "bg-blue-900 text-white border-blue-900 shadow-sm" : "bg-white hover:bg-blue-50 text-slate-700 border-slate-300"} ${locked ? "opacity-75 cursor-not-allowed" : ""}">
+                    ${score}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            <div class="flex justify-between text-[10px] sm:text-[11px] text-slate-500">
+              <span>${escHtml(meta.low)}</span>
+              <span>${escHtml(meta.high)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const renderMcQuestion = (qKey, title, opts) => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="text-xs sm:text-sm font-bold text-slate-800">${escHtml(title)}</div>
+          <div class="space-y-2">
+            ${opts.map((opt, idx) => {
+              const active = mc[qKey] === idx;
+              return `
+                <button type="button" ${locked ? "disabled" : ""} onclick="setMcVal(${phaseNum}, '${qKey}', ${idx})"
+                  class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition ${active ? "border-blue-800 bg-blue-50 text-blue-950 font-bold ring-1 ring-blue-800" : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"} ${locked ? "opacity-75 cursor-not-allowed" : ""}">
+                  ${active ? "● " : "○ "}${escHtml(opt)}
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="space-y-4">
+          <h3 class="text-base font-extrabold text-slate-900">${escHtml(dict.postEvalSec1)}</h3>
+          <div class="space-y-3">${peHtml}</div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+          <h3 class="text-base font-extrabold text-slate-900">${escHtml(dict.mcSecTitle)}</h3>
+          <div class="space-y-3">
+            ${renderMcQuestion("q1", dict.mcQ1, dict.mcQ1Opts)}
+            ${renderMcQuestion("q2", dict.mcQ2, dict.mcQ2Opts)}
+            ${renderMcQuestion("q3", dict.mcQ3, dict.mcQ3Opts.map(option => adaptRecommendationText(option, phaseNum === 1 ? "t1" : "t2")))}
+          </div>
+        </div>
+      `;
+    }
+
+    function setPostEval(phaseNum, field, score) {
+      const mc = phaseNum === 1 ? state.t1Mc : state.t2Mc;
+      if (mc.locked) return;
+      const pe = phaseNum === 1 ? state.t1PostEval : state.t2PostEval;
+      pe[field] = score;
+      saveSessionState();
+      renderApp();
+    }
+
+    function setMcVal(phaseNum, qKey, idx) {
+      const mc = phaseNum === 1 ? state.t1Mc : state.t2Mc;
+      if (mc.locked) return;
+      mc[qKey] = idx;
+      saveSessionState();
+      renderApp();
+    }
+
+    // Stage 7: Phase 1 Post-Eval + Recall Check + Washout Transition
+    function renderStage7() {
+      const dict = t();
+      return `
+        <div class="space-y-6">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-xs font-extrabold">
+              ${escHtml(dict.postEvalBadge(1))}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.postEvalTitle(1))}</h2>
+          </div>
+
+          ${renderPostEvalAndMcBlock(1, false)}
+
+          <div class="p-5 rounded-2xl bg-indigo-50/75 border-2 border-indigo-200 space-y-2">
+            <div class="text-sm font-black text-indigo-950">${escHtml(dict.washoutTitle)}</div>
+            <p class="text-xs sm:text-sm text-indigo-900/85 leading-relaxed">${escHtml(dict.washoutDesc)}</p>
+          </div>
+
+          <button type="button" onclick="handleSubmitStage7()"
+            class="w-full py-4 px-6 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(dict.s7NextBtn)}
+          </button>
+        </div>
+      `;
+    }
+
+    function handleSubmitStage7() {
+      const pe = state.t1PostEval;
+      const mc = state.t1Mc;
+      const peOk = pe.reliance !== null && pe.risk !== null && pe.confidence !== null && pe.satisfaction !== null;
+      const mcOk = mc.q1 !== null && mc.q2 !== null && mc.q3 !== null;
+      if (!peOk || !mcOk) {
+        showToast(t().s7Err);
+        return;
+      }
+      state.t1Mc.locked = true;
+      enterStimulusStage(2);
+    }
+
+    // Stage 11: Phase 2 Post-Eval + Recall Check + Module 5 Direct Choice + Debriefing + Submit
+    function renderStage11() {
+      const dict = t();
+      const cfg = getGroupCfg();
+      const locked = Boolean(state.t2Mc.locked);
+      const nameA = getAdvisorDisplayName(cfg.source, "A");
+      const nameB = getAdvisorDisplayName(cfg.source, "B");
+      const relA = getRelShortLabel(cfg.t1Rel);
+      const relB = getRelShortLabel(cfg.t2Rel);
+
+      const t1Pts = getSafePoints("t1");
+      const t2Pts = getSafePoints("t2");
+      const combPts = t1Pts + t2Pts;
+
+      const prefOpts = [
+        { val: "advisor_a", label: dict.finalPrefOptA(nameA, relA) },
+        { val: "advisor_b", label: dict.finalPrefOptB(nameB, relB) },
+        { val: "neither", label: dict.finalPrefOptNeither }
+      ];
+
+      let submitBlockHtml = "";
+      if (locked) {
+        let uploadStatusBox = "";
+        if (state.dataSubmitted) {
+          const isSuccess = state.cloudUploadStatus === "success";
+          const isUploading = state.cloudUploadStatus === "uploading";
+          uploadStatusBox = `
+            <div class="p-6 rounded-2xl border-2 ${isSuccess ? "bg-emerald-50 border-emerald-300" : "bg-amber-50 border-amber-300"} text-center space-y-4">
+              <div class="text-lg sm:text-xl font-black ${isSuccess ? "text-emerald-900" : "text-amber-900"}">
+                ${escHtml(isUploading ? dict.submittingBtn : (isSuccess ? dict.submitSuccessTitle : dict.submitLocalOnlyTitle))}
+              </div>
+              <p class="text-xs sm:text-sm text-slate-700">${escHtml(dict.submitSuccessDesc)}</p>
+              <div class="inline-block px-6 py-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                <div class="text-[11px] font-bold text-slate-500 uppercase">${escHtml(dict.receiptLabel)}</div>
+                <div class="text-2xl font-mono font-black text-blue-900 tracking-wider">${escHtml(state.receiptCode)}</div>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                ${!isSuccess && !isUploading ? `
+                  <button type="button" onclick="submitExperimentData()"
+                    class="px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold transition">
+                    ${escHtml(dict.retryCloudBtn)}
+                  </button>
+                ` : ""}
+                <button type="button" onclick="downloadSelfBackupCsv()"
+                  class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold transition">
+                  ${escHtml(dict.downloadSelfCsvBtn)}
+                </button>
+                <button type="button" onclick="resetFreshExperiment()"
+                  class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  ${escHtml(dict.nextParticipantBtn)}
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          uploadStatusBox = `
+            <button type="button" onclick="submitExperimentData()"
+              class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-sm sm:text-base font-extrabold shadow-md transition">
+              ${escHtml(dict.submitBtn)}
+            </button>
+          `;
+        }
+
+        submitBlockHtml = `
+          <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+            ${escHtml(dict.lockedNotice)}
+          </div>
+
+          <div class="p-5 rounded-2xl bg-blue-50/75 border border-blue-200 space-y-2.5">
+            <h3 class="text-base sm:text-lg font-black text-blue-950">${escHtml(dict.debriefTitle)}</h3>
+            <p class="text-xs sm:text-sm text-blue-950/85 leading-relaxed">${escHtml(dict.debriefBody)}</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800">${escHtml(dict.scoreSummaryTitle)}</h3>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="p-3 rounded-xl bg-white border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">${escHtml(dict.scoreT1)}</div>
+                <div class="text-xl font-black text-slate-900">${t1Pts}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-white border border-slate-200">
+                <div class="text-[11px] font-semibold text-slate-500">${escHtml(dict.scoreT2)}</div>
+                <div class="text-xl font-black text-slate-900">${t2Pts}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-semibold text-emerald-700">${escHtml(dict.scoreCombined)}</div>
+                <div class="text-xl font-black text-emerald-800">${combPts}</div>
+              </div>
+            </div>
+          </div>
+
+          ${uploadStatusBox}
+        `;
+      } else {
+        submitBlockHtml = `
+          <button type="button" onclick="handleLockStage11()"
+            class="w-full py-4 px-6 rounded-2xl bg-blue-900 hover:bg-blue-800 text-white text-sm sm:text-base font-extrabold shadow-md transition">
+            ${escHtml(dict.s11LockBtn)}
+          </button>
+        `;
+      }
+
+      return `
+        <div class="space-y-6">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+              ${escHtml(dict.postEvalBadge(2))}
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${escHtml(dict.postEvalTitle(2))}</h2>
+          </div>
+
+          ${renderPostEvalAndMcBlock(2, locked)}
+
+          <!-- Module 5: Final Direct Choice + Open Feedback -->
+          <div class="pt-4 border-t border-slate-200 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900">${escHtml(dict.finalPrefTitle)}</h3>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="text-xs sm:text-sm font-bold text-slate-800">${escHtml(dict.finalPrefQ)}</div>
+              <div class="space-y-2">
+                ${prefOpts.map(opt => {
+                  const active = state.finalPref === opt.val;
+                  return `
+                    <button type="button" ${locked ? "disabled" : ""} onclick="state.finalPref = '${opt.val}'; saveSessionState(); renderApp();"
+                      class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition ${active ? "border-blue-800 bg-blue-50 text-blue-950 font-bold ring-1 ring-blue-800" : "border-slate-200 hover:border-slate-300 bg-white text-slate-700"} ${locked ? "opacity-75 cursor-not-allowed" : ""}">
+                      ${active ? "● " : "○ "}${escHtml(opt.label)}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs sm:text-sm font-bold text-slate-800">${escHtml(dict.finalReasonLabel)}</label>
+              <textarea rows="2" ${locked ? "disabled" : ""} placeholder="${escHtml(dict.finalReasonPh)}"
+                oninput="state.finalReason = this.value; saveSessionState();"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:bg-slate-100">${escHtml(state.finalReason)}</textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="block text-xs sm:text-sm font-bold text-slate-800">${escHtml(dict.finalGuessLabel)}</label>
+              <textarea rows="2" ${locked ? "disabled" : ""} placeholder="${escHtml(dict.finalGuessPh)}"
+                oninput="state.finalGuess = this.value; saveSessionState();"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-800 disabled:bg-slate-100">${escHtml(state.finalGuess)}</textarea>
+            </div>
+          </div>
+
+          ${submitBlockHtml}
+        </div>
+      `;
+    }
+
+    function handleLockStage11() {
+      const pe = state.t2PostEval;
+      const mc = state.t2Mc;
+      const peOk = pe.reliance !== null && pe.risk !== null && pe.confidence !== null && pe.satisfaction !== null;
+      const mcOk = mc.q1 !== null && mc.q2 !== null && mc.q3 !== null;
+      if (!peOk || !mcOk || !state.finalPref) {
+        showToast(t().s11Err);
+        return;
+      }
+      state.t2Mc.locked = true;
+      saveSessionState();
+      renderApp();
+    }
+
+    // =========================================================================
+    // 9. MAIN APP RENDERER & COUNTDOWN TIMER MANAGEMENT
+    // =========================================================================
+    function updateHeaderAndFooter() {
+      const dict = t();
+      const titleEl = document.getElementById("header-app-title");
+      const subEl = document.getElementById("header-stage-subtitle");
+      const barEl = document.getElementById("stage-progress-bar");
+      const expLblEl = document.getElementById("exp-btn-label");
+      const expIcoEl = document.getElementById("exp-btn-icon");
+      const soundBtn = document.getElementById("btn-sound-toggle");
+      const pidEl = document.getElementById("footer-pid-display");
+      const dotEl = document.getElementById("cloud-status-dot");
+      const cloudTxt = document.getElementById("cloud-status-text");
+
+      if (titleEl) titleEl.textContent = dict.appTitle;
+      if (subEl) subEl.textContent = dict.stageProgress(state.stage, TOTAL_STAGES);
+      if (barEl) barEl.style.width = `${((state.stage / TOTAL_STAGES) * 100).toFixed(1)}%`;
+      if (expLblEl) expLblEl.textContent = dict.expBtnLabel;
+      if (expIcoEl) expIcoEl.textContent = experimenterUnlocked ? "🔓" : "🔒";
+      if (soundBtn) soundBtn.textContent = state.soundEnabled ? "🔊" : "🔇";
+      if (pidEl) pidEl.textContent = state.participantId;
+
+      ["en", "ms", "zh"].forEach(code => {
+        const btn = document.getElementById("lang-btn-" + code);
+        if (!btn) return;
+        if (state.lang === code) {
+          btn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition bg-blue-900 text-white shadow-sm";
+        } else {
+          btn.className = "px-2.5 py-1 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900";
+        }
+      });
+
+      if (dotEl && cloudTxt) {
+        if (cloudReachableState === "online") {
+          dotEl.className = "w-2 h-2 rounded-full bg-emerald-500";
+          cloudTxt.textContent = dict.cloudOnline;
+        } else if (cloudReachableState === "offline") {
+          dotEl.className = "w-2 h-2 rounded-full bg-amber-500";
+          cloudTxt.textContent = dict.cloudOffline;
+        } else {
+          dotEl.className = "w-2 h-2 rounded-full bg-blue-500 animate-pulse";
+          cloudTxt.textContent = dict.cloudChecking;
+        }
+      }
+    }
+
+    function syncCountdownTimer() {
+      clearInterval(lockCountdownTimer);
+      lockCountdownTimer = null;
+
+      let targetEnd = 0;
+      let btnId = "";
+      let waitFn = null;
+      let readyText = "";
+
+      const dict = t();
+      if (state.stage === 4 && state.t1StimulusLockEndTs) {
+        targetEnd = state.t1StimulusLockEndTs;
+        btnId = "btn-stim-continue";
+        waitFn = dict.lockBtnWait;
+        readyText = dict.stimNextBtn;
+      } else if (state.stage === 8 && state.t2StimulusLockEndTs) {
+        targetEnd = state.t2StimulusLockEndTs;
+        btnId = "btn-stim-continue";
+        waitFn = dict.lockBtnWait;
+        readyText = dict.stimNextBtn;
+      } else if ((state.stage === 6 || state.stage === 10) && state.taskOverlay && state.taskOverlay.lockEndTs) {
+        targetEnd = state.taskOverlay.lockEndTs;
+        btnId = "btn-booster-continue";
+        waitFn = dict.boosterBtnWait;
+        readyText = dict.boosterBtnGo;
+      }
+
+      if (!targetEnd || Date.now() >= targetEnd) return;
+
+      lockCountdownTimer = setInterval(() => {
+        const rem = Math.max(0, Math.ceil((targetEnd - Date.now()) / 1000));
+        const btn = document.getElementById(btnId);
+        if (!btn) {
+          clearInterval(lockCountdownTimer);
+          lockCountdownTimer = null;
+          return;
+        }
+        if (rem > 0) {
+          btn.disabled = true;
+          btn.textContent = waitFn(rem);
+        } else {
+          btn.disabled = false;
+          btn.textContent = readyText;
+          btn.className = "w-full py-4 px-6 rounded-2xl text-sm sm:text-base font-extrabold shadow-md transition bg-blue-900 hover:bg-blue-800 text-white";
+          clearInterval(lockCountdownTimer);
+          lockCountdownTimer = null;
+        }
+      }, 250);
+    }
+
+    function renderApp() {
+      updateHeaderAndFooter();
+      const container = document.getElementById("stage-container");
+      if (!container) return;
+
+      let html = "";
+      switch (state.stage) {
+        case 1: html = renderStage1(); break;
+        case 2: html = renderStage2(); break;
+        case 3: html = renderBartStage("practice"); break;
+        case 4: html = renderStimulusStage(1); break;
+        case 5: html = renderTrustStage(1); break;
+        case 6: html = renderBartStage("t1"); break;
+        case 7: html = renderStage7(); break;
+        case 8: html = renderStimulusStage(2); break;
+        case 9: html = renderTrustStage(2); break;
+        case 10: html = renderBartStage("t2"); break;
+        case 11: html = renderStage11(); break;
+        default: html = renderStage1(); break;
+      }
+
+      container.innerHTML = html;
+      syncCountdownTimer();
+    }
+
+    // =========================================================================
+    // 10. PASSWORD-PROTECTED EXPERIMENTER PANEL (TRILINGUAL + SIMULATOR)
+    // =========================================================================
+    function openExperimenterModal() {
+      expLockError = false;
+      expConfirmClear = false;
+      const modal = document.getElementById("exp-modal");
+      if (modal) modal.classList.remove("hidden");
+      renderExperimenterModal();
+    }
+
+    function closeExperimenterModal() {
+      const modal = document.getElementById("exp-modal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function handleUnlockExp() {
+      const inp = document.getElementById("exp-pass-input");
+      const val = inp ? inp.value.trim() : "";
+      if (val === EXP_PASSCODE) {
+        experimenterUnlocked = true;
+        expLockError = false;
+        updateHeaderAndFooter();
+        renderExperimenterModal();
+      } else {
+        expLockError = true;
+        renderExperimenterModal();
+      }
+    }
+
+    function handleLockExp() {
+      experimenterUnlocked = false;
+      expLockError = false;
+      updateHeaderAndFooter();
+      renderExperimenterModal();
+    }
+
+    function expSetGroup(code) {
+      if (!GROUP_CONFIGS[code]) return;
+      state.groupCode = code;
+      state.groupAssigned = true;
+      state.manualAssigned = true;
+      saveSessionState();
+      renderApp();
+      renderExperimenterModal();
+      showToast(t().expToastGroupSet(code));
+    }
+
+    function expJumpStage(st) {
+      state.stage = st;
+      state.groupAssigned = true;
+      state.taskOverlay = null;
+      if (st === 3 && state.practiceTrials.length < PRACTICE_TOTAL) startNewBalloon("practice");
+      if (st === 4) {
+        state.t1StimulusEnterTs = Date.now();
+        state.t1StimulusLockEndTs = Date.now();
+      }
+      if (st === 6 && state.t1Trials.length < TREATMENT_TRIALS) startNewBalloon("t1");
+      if (st === 8) {
+        state.t2StimulusEnterTs = Date.now();
+        state.t2StimulusLockEndTs = Date.now();
+      }
+      if (st === 10 && state.t2Trials.length < TREATMENT_TRIALS) startNewBalloon("t2");
+      saveSessionState();
+      closeExperimenterModal();
+      renderApp();
+    }
+
+    async function expSimulateFull40(groupCode, autoSubmit) {
+      const cfg = getGroupCfg(groupCode);
+      state.participantId = generateId("P");
+      state.receiptCode = "RC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      state.submittedAt = null;
+      state.dataSubmitted = false;
+      state.cloudUploadStatus = "idle";
+      state.consentChecked = true;
+      state.t1ExplosionSeq = generateTreatmentExplosionSeq20();
+      state.t2ExplosionSeq = generateTreatmentExplosionSeq20(80);
+      state.groupCode = cfg.code;
+      state.groupAssigned = true;
+      state.manualAssigned = true;
+
+      state.demographics = {
+        age: String(randInt(19, 32)),
+        gender: ["male", "female"][randInt(0, 1)],
+        education: ["undergrad", "postgrad", "working"][randInt(0, 2)],
+        aiFreq: ["2_rarely", "3_sometimes", "4_often", "5_daily_heavy"][randInt(0, 3)],
+        priorBart: "no"
+      };
+      state.rps = Array.from({ length: 7 }, () => randInt(2, 8));
+      state.baseTrustHuman = Array.from({ length: 3 }, () => randInt(4, 6));
+      state.baseTrustAi = Array.from({ length: 3 }, () => randInt(3, 6));
+      state.aiAttitude = Array.from({ length: 4 }, () => randInt(2, 6));
+      state.lossSens = Array.from({ length: 3 }, () => randInt(3, 6));
+
+      const simPhase = (phase, seq, rel, advisorLabel, tpl, offset) => {
+        const out = [];
+        let safe = 0;
+        const targetMean = rel === "high" ? 48 : 30;
+        seq.forEach((expPt, idx) => {
+          const desired = Math.max(8, Math.min(getPhaseMechanics(phase).maxPumps - 1, targetMean + randInt(-14, 14)));
+          const exploded = desired >= expPt;
+          const pumps = exploded ? expPt : desired;
+          const pts = exploded ? -Math.min(safe, EXPLOSION_PENALTY) : pumps * getPhaseMechanics(phase).pointsPerPump;
+          safe = Math.max(0, safe + pts);
+          out.push({
+            phase,
+            source: phase === "practice" ? "practice" : cfg.source,
+            reliability: rel,
+            advisorLabel,
+            templateKey: tpl,
+            trialNumber: idx + 1,
+            overallFormalTrial: phase === "practice" ? 0 : (offset + idx + 1),
+            pumps,
+            explosionPoint: expPt,
+            exploded,
+            collected: !exploded,
+            points: pts,
+            durationMs: randInt(1800, 6500)
+          });
+        });
+        return out;
+      };
+
+      state.practiceTrials = simPhase("practice", state.practiceExplosionSeq, "practice", "P", "P", 0);
+      state.t1Trials = simPhase("t1", state.t1ExplosionSeq, cfg.t1Rel, "A", "A", 0);
+      state.t2Trials = simPhase("t2", state.t2ExplosionSeq, cfg.t2Rel, "B", "B", TREATMENT_TRIALS);
+      state.currentBalloon = null;
+      state.taskOverlay = null;
+
+      state.t1StimulusViewMs = randInt(9500, 22000);
+      state.t2StimulusViewMs = randInt(9500, 22000);
+      state.t1Comp = { source: cfg.source, rel: cfg.t1Rel, err: false };
+      state.t2Comp = { source: cfg.source, rel: cfg.t2Rel, err: false };
+      state.t1Trust = Array.from({ length: 5 }, () => cfg.t1Rel === "high" ? randInt(5, 7) : randInt(2, 4));
+      state.t2Trust = Array.from({ length: 5 }, () => cfg.t2Rel === "high" ? randInt(5, 7) : randInt(2, 4));
+      state.t1PostEval = { reliance: cfg.t1Rel === "high" ? 6 : 3, risk: 4, confidence: 5, satisfaction: cfg.t1Rel === "high" ? 6 : 3 };
+      state.t2PostEval = { reliance: cfg.t2Rel === "high" ? 6 : 3, risk: 4, confidence: 5, satisfaction: cfg.t2Rel === "high" ? 6 : 3 };
+      state.t1Mc = { q1: cfg.source === "human" ? 0 : 1, q2: cfg.t1Rel === "high" ? 0 : 1, q3: 0, locked: true };
+      state.t2Mc = { q1: cfg.source === "human" ? 0 : 1, q2: cfg.t2Rel === "high" ? 0 : 1, q3: 0, locked: true };
+      state.finalPref = cfg.t1Rel === "high" ? "advisor_a" : "advisor_b";
+      state.finalReason = "Simulated test response";
+      state.finalGuess = "Reliability and source trust";
+      state.stage = 11;
+
+      saveSessionState();
+      closeExperimenterModal();
+      renderApp();
+      showToast(t().expToastSimDone(cfg.code));
+      if (autoSubmit) {
+        await submitExperimentData();
+      }
+    }
+
+    function expClearLocalCache() {
+      try { localStorage.removeItem(STORAGE_RECORDS_KEY); } catch (e) {}
+      expConfirmClear = false;
+      renderExperimenterModal();
+      showToast(t().expToastCleared);
+    }
+
+    function renderExperimenterModal() {
+      const box = document.getElementById("exp-modal-content");
+      if (!box) return;
+      const dict = t();
+
+      if (!experimenterUnlocked) {
+        box.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base sm:text-lg font-black text-slate-900">🔒 ${escHtml(dict.expModalTitle)}</h3>
+            <button type="button" onclick="closeExperimenterModal()" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">${escHtml(dict.expCloseBtn)}</button>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">${escHtml(dict.expLockDesc)}</p>
+          <div class="flex gap-2">
+            <input id="exp-pass-input" type="password" placeholder="${escHtml(dict.expPassPh)}"
+              onkeydown="if (event.key === 'Enter') handleUnlockExp();"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-800" />
+            <button type="button" onclick="handleUnlockExp()"
+              class="px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold transition">
+              ${escHtml(dict.expUnlockBtn)}
+            </button>
+          </div>
+          ${expLockError ? `<div class="text-xs font-bold text-rose-600">${escHtml(dict.expWrongPass)}</div>` : ""}
+        `;
+        setTimeout(() => {
+          const inp = document.getElementById("exp-pass-input");
+          if (inp) inp.focus();
+        }, 40);
+        return;
+      }
+
+      const cfg = getGroupCfg();
+      const localCount = getLocalRecords().length;
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <h3 class="text-base sm:text-lg font-black text-slate-900">🔓 ${escHtml(dict.expModalTitle)}</h3>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="handleLockExp()" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">${escHtml(dict.expLockAgainBtn)}</button>
+            <button type="button" onclick="closeExperimenterModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">${escHtml(dict.expCloseBtn)}</button>
+          </div>
+        </div>
+
+        <!-- Current Session Status -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-bold text-slate-500">${escHtml(dict.expCurrentStatus)}:</span>
+            <span class="font-mono font-black text-blue-900 ml-1">${escHtml(state.participantId)}</span>
+          </div>
+          <div class="flex items-center gap-2 font-bold">
+            <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900">Visit ${escHtml(state.sessionNumber)} · Group ${escHtml(cfg.code)} (${cfg.source.toUpperCase()} · ${cfg.t1Rel}→${cfg.t2Rel})</span>
+            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800">Stage ${state.stage}/${TOTAL_STAGES}</span>
+          </div>
+        </div>
+
+        <!-- Manual Group Assignment -->
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">${escHtml(dict.expGroupSection)}</div>
+          <p class="text-[11px] text-slate-500">${escHtml(dict.expGroupHint)}</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${ALL_GROUPS.map(g => {
+              const c = GROUP_CONFIGS[g];
+              const active = state.groupCode === g && state.groupAssigned;
+              return `
+                <button type="button" onclick="expSetGroup('${g}')"
+                  class="p-2.5 rounded-xl border text-center transition ${active ? "bg-blue-900 text-white border-blue-900 shadow-sm" : "bg-white hover:bg-blue-50 text-slate-800 border-slate-300"}">
+                  <div class="text-sm font-black">${g}</div>
+                  <div class="text-[10px] opacity-85">${c.source === "ai" ? "🤖 AI" : "👤 Human"} · ${c.t1Rel === "high" ? "H→L" : "L→H"}</div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Quick Simulation -->
+        <div class="space-y-2 pt-2 border-t border-slate-200">
+          <div class="text-xs font-extrabold text-slate-800">${escHtml(dict.expSimSection)}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${ALL_GROUPS.map(g => `
+              <button type="button" onclick="expSimulateFull40('${g}', false)"
+                class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition">
+                ⚡ Sim ${g}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Quick Stage Jump -->
+        <div class="space-y-2 pt-2 border-t border-slate-200">
+          <div class="text-xs font-extrabold text-slate-800">${escHtml(dict.expJumpSection)}</div>
+          <div class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+            ${Array.from({ length: TOTAL_STAGES }, (_, i) => i + 1).map(st => `
+              <button type="button" onclick="expJumpStage(${st})"
+                class="py-1.5 rounded-lg text-xs font-bold border transition ${state.stage === st ? "bg-blue-900 text-white border-blue-900" : "bg-slate-50 hover:bg-slate-200 text-slate-700 border-slate-200"}">
+                ${st}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Local Data & Export -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-slate-800">${escHtml(dict.expDataSection)}</span>
+            <span class="text-xs font-bold text-blue-800">${escHtml(dict.expLocalCount(localCount))}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="exportRecordsCsv(getLocalRecords(), 'wide')"
+              class="py-2.5 px-3 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-xs font-extrabold transition">
+              ${escHtml(dict.expExportWide)}
+            </button>
+            <button type="button" onclick="exportRecordsCsv(getLocalRecords(), 'long')"
+              class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-extrabold transition">
+              ${escHtml(dict.expExportLong)}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="resetFreshExperiment()"
+              class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+              ${escHtml(dict.expResetNext)}
+            </button>
+            ${expConfirmClear ? `
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="expClearLocalCache()"
+                  class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
+                  ${escHtml(dict.expConfirmClearBtn)}
+                </button>
+                <button type="button" onclick="expConfirmClear = false; renderExperimenterModal();"
+                  class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">
+                  ${escHtml(dict.expCancelBtn)}
+                </button>
+              </div>
+            ` : `
+              <button type="button" onclick="expConfirmClear = true; renderExperimenterModal();"
+                class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                ${escHtml(dict.expClearLocal)}
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function resetFreshExperiment() {
+      const keepLang = state.lang;
+      const keepSound = state.soundEnabled;
+      stage2ValidationAttempted = false;
+      try { sessionStorage.removeItem(SESSION_STATE_KEY); } catch (e) {}
+      state = createInitialState();
+      state.lang = keepLang;
+      state.soundEnabled = keepSound;
+      saveSessionState();
+      // Re-lock Experimenter Panel automatically when starting next offline participant
+      experimenterUnlocked = false;
+      expLockError = false;
+      closeExperimenterModal();
+      renderApp();
+      showToast(t().expToastReset);
+    }
+
+    // =========================================================================
+    // 11. KEYBOARD SHORTCUTS, UNLOAD GUARD & INITIAL BOOTSTRAP
+    // =========================================================================
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const modal = document.getElementById("exp-modal");
+      if (modal && !modal.classList.contains("hidden")) {
+        if (e.key === "Escape") closeExperimenterModal();
+        return;
+      }
+
+      if ((state.stage === 3 || state.stage === 6 || state.stage === 10) && state.currentBalloon && !state.taskOverlay) {
+        const b = state.currentBalloon;
+        if (e.code === "Space" && !b.exploded && !b.collected) {
+          e.preventDefault();
+          if (e.repeat) return;
+          handlePumpBalloon();
+        } else if (e.code === "Enter") {
+          e.preventDefault();
+          if (e.repeat) return;
+          if (b.exploded || b.collected) {
+            handleAdvanceAfterTrial();
+          } else if (b.pumps > 0) {
+            handleCollectBalloon();
+          }
+        }
+      }
+    });
+
+    window.addEventListener("beforeunload", (e) => {
+      if (state.stage > 1 && !state.dataSubmitted) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    saveSessionState();
+    renderApp();
+    checkCloudConnection();
+  </script>
+</body>
+</html>
